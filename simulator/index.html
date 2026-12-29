@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  Smart Manhole Monitor — 2D Hydraulic & Gas Cross-Section Simulator
+  Project  : IoT & Web-GIS Based Smart Manhole and Toxic Gas Monitoring System for Worker Safety
+  Category : Engineering & Technology | Level: PG | Avishkar 2026–27
+  ============================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Avishkar 2026–27 | PG">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flow Simulator | Smart Manhole Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f7f6;
+    --panel: #ffffff;
+    --border: #d8dfdc;
+    --text: #1a2328;
+    --muted: #53626a;
+    --accent: #0f5f5a;
+    --accent-soft: #eaf3f2;
+    --safe: #157a4b;
+    --safe-bg: #eaf6f0;
+    --safe-border: #b6e0cc;
+    --warn: #b8730d;
+    --warn-bg: #fdf5e6;
+    --warn-border: #f2d29b;
+    --danger: #c53030;
+    --danger-bg: #fcecec;
+    --danger-border: #f3b8b8;
+    --font-sans: 'IBM Plex Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    overflow: hidden;
+    font-family: var(--font-sans);
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  #app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--safe);
+    flex: none;
+  }
+
+  .brand b {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  .brand small {
+    display: block;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hint {
+    display: none;
+    margin-left: auto;
+    margin-right: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .hint kbd {
+    font: 600 10.5px/1 var(--font-mono);
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin: 0 2px 0 6px;
+  }
+
+  .chip {
+    flex: none;
+    font: 700 11.5px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    padding: 6px 11px;
+    border-radius: 4px;
+    border: 1px solid var(--safe-border);
+    transition: all 0.2s ease;
+  }
+
+  .chip.ok { color: var(--safe); background: var(--safe-bg); border-color: var(--safe-border); }
+  .chip.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-border); }
+  .chip.bad { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+
+  #stats {
+    display: flex;
+    gap: 8px;
+    padding: 7px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    flex: 1 1 135px;
+    min-width: 115px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .stat small {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .stat b {
+    display: block;
+    margin-top: 2px;
+    font: 700 15px/1.15 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .stat.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+  .stat.warn b { color: var(--warn); }
+  .stat.danger { border-color: var(--danger-border); background: var(--danger-bg); }
+  .stat.danger b { color: var(--danger); }
+
+  .cal-pill {
+    flex: 0 1 auto;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    line-height: 1.3;
+  }
+
+  .cal-pill strong { color: var(--accent); font-weight: 600; }
+
+  #stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: #ebf1f2;
+  }
+
+  #scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .sim-watermark {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    z-index: 3;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #3f4d54;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    pointer-events: none;
+  }
+
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translate(-50%, 16px);
+    max-width: calc(100% - 28px);
+    padding: 7px 14px;
+    border-radius: 5px;
+    background: rgba(26, 35, 40, 0.92);
+    border: 1px solid #35444d;
+    color: #f8faf9;
+    font-size: 12.5px;
+    line-height: 1.3;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s;
+    z-index: 4;
+  }
+
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #dock {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 5px;
+    color: var(--text);
+    font: 600 12px/1 var(--font-sans);
+    border: 1px solid var(--border);
+    background: var(--panel);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--bg); border-color: #b4c0bc; }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn.danger { color: var(--danger); border-color: var(--danger-border); background: var(--danger-bg); }
+  .btn.danger.on { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+  .btn.mega { color: var(--warn); border-color: var(--warn-border); background: var(--warn-bg); }
+  .btn.mega.on { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+  .btn .l { display: none; }
+
+  /* Optional Night Mode Override */
+  body.theme-night {
+    --bg: #0f161b;
+    --panel: #151e24;
+    --border: #28353e;
+    --text: #e6eef2;
+    --muted: #93a4af;
+    --accent: #1f8a82;
+    --accent-soft: #133533;
+  }
+
+  body.theme-night .sim-watermark {
+    background: rgba(15, 22, 27, 0.85);
+    color: #9fb0ba;
+  }
+
+  @media (min-width: 760px) {
+    .btn .s { display: none; }
+    .btn .l { display: inline; }
+  }
+
+  @media (min-width: 980px) and (hover: hover) {
+    .hint { display: block; }
+  }
+
+  @media (max-width: 640px) {
+    #top { padding: 7px 10px; }
+    #stats { padding: 6px 10px; gap: 6px; }
+    .cal-pill { display: none; }
+    .stat { min-width: 95px; padding: 5px 8px; }
+    .stat b { font-size: 13.5px; }
+    .sim-watermark { display: none; }
+    #dock { gap: 6px; padding: 7px 8px; }
+    .btn { padding: 0 9px; height: 32px; font-size: 11.5px; }
+  }
+
+  /* SVG Animations */
+  .lane { animation: lane 1.4s linear infinite; }
+  @keyframes lane { to { stroke-dashoffset: -50; } }
+  .scan { animation: scan 3.6s linear infinite; }
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(190px); } }
+  .ping { transform-box: fill-box; transform-origin: center; animation: ping 2s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4); opacity: 0; } }
+  .blink { animation: blink 1.2s steps(2, jump-none) infinite; }
+  @keyframes blink { 0% { opacity: 1; } 50% { opacity: .2; } 100% { opacity: 1; } }
+  .wifi { animation: wifi 1.6s ease-in-out infinite; opacity: 0; }
+  .wifi.w2 { animation-delay: .25s; }
+  .wifi.w3 { animation-delay: .5s; }
+  @keyframes wifi { 0% { opacity: 0; } 35% { opacity: 1; } 70% { opacity: 0; } 100% { opacity: 0; } }
+  .ripple { transform-box: fill-box; transform-origin: center; animation: rip 1.4s ease-out infinite; }
+  .ripple.r2 { animation-delay: .7s; }
+  @keyframes rip { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+  .beam { animation: beam .6s linear infinite; }
+  @keyframes beam { to { stroke-dashoffset: -16; } }
+  .ringg { transform-box: fill-box; transform-origin: center; animation: ringg 1.8s ease-out infinite; }
+  @keyframes ringg { 0% { transform: scale(.6); opacity: .85; } 100% { transform: scale(3); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <span class="live-dot" id="liveDot"></span>
+      <div>
+        <b>Hydraulic &amp; Gas Flow Simulator</b>
+        <small id="simNodeSub">Smart Manhole Monitor &bull; Avishkar 2026&ndash;27 | PG</small>
+      </div>
+    </div>
+    <div class="hint" aria-hidden="true"><kbd>Space</kbd>pause<kbd>O</kbd>overflow<kbd>M</kbd>mega<kbd>S</kbd>speed<kbd>L</kbd>labels<kbd>T</kbd>theme</div>
+    <div id="chip" class="chip ok" role="status" aria-live="polite">SAFE</div>
+  </header>
+
+  <section id="stats" aria-label="Telemetry & Field-Scale Reference">
+    <div class="stat" id="stLevel"><small>Field Water Depth</small><b id="vLevel">0.54 m</b></div>
+    <div class="stat" id="stDist"><small>Bench Clearance (HC-SR04)</small><b id="vDist">42.0 cm</b></div>
+    <div class="stat" id="stGas"><small>Gas Indicator (ADC / Est. H2S)</small><b id="vGas">320 ADC (~13 ppm)</b></div>
+    <div class="cal-pill"><strong>Unit Note:</strong> Bench telemetry (<code>cm</code>, <code>ADC 0&ndash;4095</code>) mapped to <code>2.80 m</code> municipal shaft datum.</div>
+  </section>
+
+  <main id="stage">
+<svg id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Daylight municipal civil engineering cross-section of a smart drainage manhole and RCC sewer pipe">
+<title>Municipal Smart Drainage Cross-Section</title>
+<defs>
+  <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#dfe8ea"/>
+    <stop offset=".65" stop-color="#ebf1f2"/>
+    <stop offset="1" stop-color="#f4f7f7"/>
+  </linearGradient>
+  <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0b1117"/>
+    <stop offset=".6" stop-color="#142029"/>
+    <stop offset="1" stop-color="#1e2f3a"/>
+  </linearGradient>
+  <linearGradient id="groundDay" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b8a78f"/>
+    <stop offset=".28" stop-color="#9b8770"/>
+    <stop offset="1" stop-color="#766350"/>
+  </linearGradient>
+  <linearGradient id="groundNight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2c2a2e"/>
+    <stop offset="1" stop-color="#18191e"/>
+  </linearGradient>
+  <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#24848a"/>
+    <stop offset="1" stop-color="#124752"/>
+  </linearGradient>
+  <linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff6c8" stop-opacity=".7"/>
+    <stop offset="1" stop-color="#fff6c8" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="gasG">
+    <stop offset="0" stop-color="#d97706" stop-opacity=".72"/>
+    <stop offset=".6" stop-color="#b8730d" stop-opacity=".30"/>
+    <stop offset="1" stop-color="#b8730d" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="sensorG">
+    <stop offset="0" stop-color="#0f5f5a" stop-opacity=".28"/>
+    <stop offset="1" stop-color="#0f5f5a" stop-opacity="0"/>
+  </radialGradient>
+  <clipPath id="tunnelClip"><rect x="-600" y="618" width="2400" height="134"/></clipPath>
+  <clipPath id="dashClip"><rect x="420" y="38" width="360" height="214" rx="5"/></clipPath>
+  <clipPath id="chartClip"><rect x="622" y="120" width="132" height="54"/></clipPath>
+</defs>
+
+<!-- Sky & Atmospheric Backdrop -->
+<rect id="skyRect" x="-600" width="2400" height="335" fill="url(#skyDay)"/>
+<g id="stars" opacity="0"></g>
+<g id="clouds"></g>
+<g id="farCity"></g>
+<g id="nearCity"></g>
+
+<!-- Soil Strata & Underground Section -->
+<rect id="groundRect" x="-600" y="375" width="2400" height="425" fill="url(#groundDay)"/>
+<rect id="subBaseRect" x="-600" y="375" width="2400" height="16" fill="#c7b9a3"/>
+<g id="strata" fill="none" stroke="#6f5c49" stroke-width="1.3" opacity=".42">
+  <path d="M0 440 Q150 428 300 442 T600 438 T900 444 T1200 436"/>
+  <path d="M0 500 Q200 512 400 498 T800 504 T1200 496"/>
+  <path d="M0 565 Q160 556 320 568 T640 562 T1000 570 T1200 560"/>
+</g>
+<use href="#strata" x="-1200"/>
+<use href="#strata" x="1200"/>
+<g id="rocks" fill="#6d5a48" opacity=".45"></g>
+
+<!-- Buried Utility Conduits -->
+<path d="M-600 520 L560 520" stroke="#9b4d18" stroke-width="3" stroke-dasharray="8 6" opacity=".75"/>
+<path d="M640 520 L1800 520" stroke="#9b4d18" stroke-width="3" stroke-dasharray="8 6" opacity=".75"/>
+<path d="M-600 556 L560 556" stroke="#0f5f5a" stroke-width="2.5" stroke-dasharray="4 7" opacity=".75"/>
+<path d="M640 556 L1800 556" stroke="#0f5f5a" stroke-width="2.5" stroke-dasharray="4 7" opacity=".75"/>
+
+<!-- RCC Main Sewer Line -->
+<rect x="-600" y="600" width="2400" height="170" fill="#8b9497"/>
+<rect x="-600" y="600" width="2400" height="18" fill="#a2abae"/>
+<rect x="-600" y="752" width="2400" height="18" fill="#6e777b"/>
+<rect x="-600" y="618" width="2400" height="134" fill="#182026"/>
+<g stroke="#323d46" stroke-width="2">
+  <line x1="100" y1="618" x2="100" y2="752"/><line x1="250" y1="618" x2="250" y2="752"/>
+  <line x1="400" y1="618" x2="400" y2="752"/><line x1="800" y1="618" x2="800" y2="752"/>
+  <line x1="950" y1="618" x2="950" y2="752"/><line x1="1100" y1="618" x2="1100" y2="752"/>
+</g>
+<g fill="#5b656b">
+  <circle cx="100" cy="609" r="3"/><circle cx="250" cy="609" r="3"/><circle cx="400" cy="609" r="3"/>
+  <circle cx="800" cy="609" r="3"/><circle cx="950" cy="609" r="3"/><circle cx="1100" cy="609" r="3"/>
+</g>
+
+<g id="pipeExtra"></g>
+<!-- Precast Manhole Shaft -->
+<rect x="565" y="377" width="70" height="245" fill="#9ca4a6"/>
+<rect x="573" y="377" width="54" height="245" fill="#182026"/>
+<g stroke="#7b868e" stroke-width="2">
+  <line x1="578" y1="420" x2="578" y2="620"/><line x1="592" y1="420" x2="592" y2="620"/>
+</g>
+<g id="rungs" stroke="#d97706" stroke-width="2.2"></g>
+
+<!-- Wastewater & Gas Particles -->
+<g clip-path="url(#tunnelClip)">
+  <path id="waterBack" fill="#1d6d73" opacity=".72"/>
+  <path id="waterFront" fill="url(#waterG)"/>
+  <g id="bubbles" fill="none" stroke="#b9f2ee" stroke-width="1"></g>
+  <path id="waterLine" fill="none" stroke="#7fe3dc" stroke-width="2"/>
+</g>
+<g id="gasLayer"></g>
+
+<!-- Ultrasonic Beam & Sensor Module -->
+<circle id="sensorHalo" cx="600" cy="398" r="38" fill="url(#sensorG)"/>
+<line id="laserGlow" x1="600" y1="416" x2="600" y2="700" stroke="#0ea5e9" stroke-width="7" opacity=".25"/>
+<line id="laser" x1="600" y1="416" x2="600" y2="700" stroke="#0284c7" stroke-width="2.8"/>
+<line id="laserCore" x1="600" y1="416" x2="600" y2="700" stroke="#e0f2fe" stroke-width="1.2" stroke-dasharray="8 8" class="beam"/>
+<ellipse class="ripple" id="hit1" cx="600" cy="700" rx="20" ry="4" fill="none" stroke="#7dd3fc" stroke-width="1.5"/>
+<ellipse class="ripple r2" id="hit2" cx="600" cy="700" rx="20" ry="4" fill="none" stroke="#7dd3fc" stroke-width="1.5"/>
+<circle id="hitDot" cx="600" cy="700" r="4.5" fill="#e0f2fe"/>
+
+<circle id="gasRing" class="ringg" cx="600" cy="398" r="18" fill="none" stroke="#0f5f5a" stroke-width="1.8"/>
+<g id="sensor">
+  <line x1="590" y1="377" x2="590" y2="384" stroke="#7b868e" stroke-width="3"/>
+  <line x1="610" y1="377" x2="610" y2="384" stroke="#7b868e" stroke-width="3"/>
+  <rect x="578" y="384" width="44" height="32" rx="5" fill="#0f5f5a" stroke="#b6d6d3" stroke-width="1.5"/>
+  <rect x="584" y="390" width="32" height="12" rx="2" fill="#0b2826"/>
+  <rect x="586" y="392" width="12" height="2" fill="#5eead4" class="blink"/>
+  <rect x="586" y="396" width="20" height="2" fill="#5eead4"/>
+  <circle cx="608" cy="408" r="3" fill="#c53030" class="blink"/>
+  <circle cx="591" cy="408" r="3" fill="#157a4b"/>
+  <rect x="595" y="414" width="10" height="5" rx="1" fill="#2a343a"/>
+  <circle cx="600" cy="418" r="2.5" fill="#0284c7"/>
+</g>
+
+<g id="shaftWater" opacity="0">
+  <rect id="shaftRect" x="573" y="618" width="54" height="0" fill="#23848b" opacity=".82"/>
+  <rect id="shaftTopLine" x="573" y="618" width="54" height="2" fill="#a8f0ea"/>
+</g>
+
+<!-- Road Surface & Kerb -->
+<rect id="roadDeck" x="-600" y="335" width="2400" height="40" fill="#565f66"/>
+<rect id="roadCurb" x="-600" y="328" width="2400" height="8" fill="#778188"/>
+<line x1="-600" y1="355" x2="1800" y2="355" stroke="#e4c24d" stroke-width="3" stroke-dasharray="28 22" class="lane"/>
+<g id="lamps"></g>
+<g id="cars"></g>
+<g id="lid">
+  <rect x="562" y="367" width="76" height="10" rx="2" fill="#636d75"/>
+  <rect x="562" y="367" width="76" height="2" fill="#8b959e"/>
+  <g fill="#3a4248"><circle cx="572" cy="372" r="2"/><circle cx="628" cy="372" r="2"/></g>
+  <circle id="lidBeacon" cx="600" cy="372" r="3" fill="#157a4b" class="blink"/>
+</g>
+
+<!-- Flood Effects -->
+<g id="floodG">
+  <path id="floodBody" fill="#24848a" fill-opacity=".62"/>
+  <path id="floodFoam" fill="none" stroke="#d5f7f5" stroke-width="2" opacity=".85"/>
+  <g id="floodRings" fill="none" stroke="#d5f7f5" stroke-width="1.4"></g>
+</g>
+<g id="geyser" opacity="0">
+  <path id="geyserCol" fill="#47b6be" fill-opacity=".78"/>
+  <path id="geyserCore" fill="#e6fbfa" fill-opacity=".7"/>
+</g>
+<g id="drops" fill="#9deae6"></g>
+
+<!-- Wi-Fi Push Arcs -->
+<g fill="none" stroke="#0f5f5a" stroke-width="2.2" stroke-linecap="round">
+  <path class="wifi" d="M588 358 Q600 348 612 358"/>
+  <path class="wifi w2" d="M580 350 Q600 334 620 350"/>
+  <path class="wifi w3" d="M572 342 Q600 320 628 342"/>
+</g>
+
+<!-- SCADA Telemetry Projection Card (Clean Light Engineering Inset) -->
+<g id="dash">
+  <rect id="dashBg" x="420" y="38" width="360" height="214" rx="5" fill="#ffffff" fill-opacity=".96" stroke="#c8d2ce" stroke-width="1.5"/>
+  <g clip-path="url(#dashClip)">
+    <g stroke="#d8dfdc" stroke-width=".7">
+      <line x1="436" y1="78" x2="436" y2="236"/><line x1="476" y1="78" x2="476" y2="236"/><line x1="516" y1="78" x2="516" y2="236"/><line x1="556" y1="78" x2="556" y2="236"/><line x1="596" y1="78" x2="596" y2="236"/>
+      <line x1="436" y1="78" x2="600" y2="78"/><line x1="436" y1="118" x2="600" y2="118"/><line x1="436" y1="158" x2="600" y2="158"/><line x1="436" y1="198" x2="600" y2="198"/><line x1="436" y1="236" x2="600" y2="236"/>
+    </g>
+    <rect id="insetMapBg" x="436" y="78" width="164" height="158" fill="#eef3f2"/>
+    <path d="M444 100 L480 86 L530 92 L572 84 L594 112 L580 150 L592 186 L560 222 L500 228 L452 214 L440 160 Z" fill="#d9e7e4" stroke="#0f5f5a" stroke-width="1.2"/>
+    <path d="M444 150 L520 140 L594 150" fill="none" stroke="#8aa09d" stroke-width="1.2"/>
+    <path d="M520 86 L520 228" fill="none" stroke="#8aa09d" stroke-width="1.2"/>
+    <path d="M470 90 Q490 130 520 142 T590 190" fill="none" stroke="#0f5f5a" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle cx="476" cy="112" r="3.5" fill="#157a4b"/><circle cx="574" cy="104" r="3.5" fill="#157a4b"/>
+    <circle cx="486" cy="206" r="3.5" fill="#b8730d"/><circle cx="566" cy="212" r="3.5" fill="#157a4b"/>
+    <circle cx="556" cy="168" r="3.5" fill="#157a4b"/>
+    <circle id="mapPin" cx="520" cy="142" r="5.5" fill="#157a4b" stroke="#ffffff" stroke-width="1.5"/>
+    <circle id="mapPing" class="ping" cx="520" cy="142" r="6" fill="none" stroke="#157a4b" stroke-width="2"/>
+    <rect class="scan" x="420" y="38" width="360" height="2" fill="#0f5f5a" opacity=".25"/>
+  </g>
+  <text id="dashTitle" x="436" y="62" font-family="'IBM Plex Mono', monospace" font-size="11.5" font-weight="700" fill="#0f5f5a">SMC GIS INSET // TELEMETRY</text>
+  <rect id="badge" x="684" y="48" width="82" height="20" rx="4" fill="#157a4b"/>
+  <text id="badgeTxt" x="725" y="62" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#ffffff">SAFE</text>
+
+  <text x="622" y="94" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#53626a">FIELD WATER DEPTH</text>
+  <text id="lvlTxt" x="622" y="114" font-family="'IBM Plex Mono', monospace" font-size="17" font-weight="700" fill="#1a2328">0.54 m</text>
+  <rect id="chartBox" x="622" y="120" width="132" height="54" fill="#f5f7f6" stroke="#d8dfdc" stroke-width="1"/>
+  <g clip-path="url(#chartClip)"><polyline id="chartLine" fill="none" stroke="#0f5f5a" stroke-width="1.8" points=""/></g>
+  <line x1="622" y1="145" x2="754" y2="145" stroke="#c53030" stroke-width=".9" stroke-dasharray="3 3" opacity=".75"/>
+  <text x="622" y="190" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600" fill="#53626a">GAS (BENCH ADC)</text>
+  <text id="gasTxt" x="622" y="210" font-family="'IBM Plex Mono', monospace" font-size="16" font-weight="700" fill="#157a4b">320 ADC</text>
+  <rect id="gasTrack" x="622" y="218" width="132" height="7" rx="3" fill="#e5ece9"/>
+  <rect id="gasBar" x="622" y="218" width="26" height="7" rx="3" fill="#157a4b"/>
+  <text id="insetNodeLabel" x="622" y="242" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#53626a">Manhole #01 // 17.6683,75.8972</text>
+</g>
+
+<!-- Technical Callout Labels & Leader Lines -->
+<g id="labels" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="14" font-weight="600">
+  <line x1="622" y1="398" x2="656" y2="410" stroke="#4a5860" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text x="662" y="414" fill="#e6eef2">ESP32 + Sensor Pod (IP68)</text>
+  <line x1="603" y1="500" x2="656" y2="500" stroke="#4a5860" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text x="662" y="505" fill="#d8eefc">HC-SR04 Ultrasonic Cone</text>
+  <text id="distTxt" x="614" y="586" font-family="'IBM Plex Mono', monospace" font-size="12.5" fill="#e6f6ff">Clearance = 2.46 m</text>
+  <text x="392" y="646" fill="#fef3c7">Gas Hazard Zone (MQ-135/MQ-4)</text>
+  <text x="660" y="740" fill="#d5f7f5">Wastewater Flow</text>
+  <text x="392" y="790" fill="#e2e8ea">RCC NP3 Main Invert (-2.80 m)</text>
+  <text x="392" y="402" fill="#2c353b" font-size="12">SUBSURFACE STRATA</text>
+  <text x="392" y="320" fill="#3b4952" font-size="12">ROAD DATUM (0.00 m)</text>
+</g>
+<rect id="alertFx" x="-600" y="0" width="2400" height="800" fill="#c53030" opacity="0" pointer-events="none"/>
+</svg>
+    <div class="sim-watermark">Smart Manhole Monitor &bull; Avishkar 2026&ndash;27 | PG</div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <nav id="dock" aria-label="Simulation Controls">
+    <button class="btn active" id="btnPause" type="button" title="Pause / Play (Space)">
+      <svg id="icoPause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <span id="lblPause">Pause</span>
+    </button>
+    <button class="btn danger" id="btnOver" type="button" aria-pressed="false" title="Simulate Overflow (O)">
+      <svg viewBox="0 0 24 24"><path d="M12 4 L21 19 H3 Z"/><line x1="12" y1="10" x2="12" y2="14"/><circle cx="12" cy="17" r=".6"/></svg>
+      <span id="lblOver">Overflow</span>
+    </button>
+    <button class="btn mega" id="btnMega" type="button" aria-pressed="false" title="Mega Flood Simulation (M)">
+      <svg viewBox="0 0 24 24"><path d="M12 2v6M9.5 4.5L12 2l2.5 2.5"/><path d="M3 14c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/></svg>
+      <span class="s" id="lblMegaS">Mega</span><span class="l" id="lblMegaL">Mega Flood</span>
+    </button>
+    <button class="btn" id="btnSpeed" type="button" title="Cycle Speed (S)">
+      <svg viewBox="0 0 24 24"><path d="M4.5 17a8 8 0 1 1 15 0"/><line x1="12" y1="14" x2="16" y2="8"/><circle cx="12" cy="14" r="1"/></svg>
+      <span id="lblSpeed">Speed 1x</span>
+    </button>
+    <button class="btn active" id="btnLabels" type="button" aria-pressed="true" title="Toggle Callout Labels (L)">
+      <svg viewBox="0 0 24 24"><path d="M3 12 L11 4 H20 V13 L12 21 Z"/><circle cx="16" cy="8" r="1"/></svg>
+      <span>Labels</span>
+    </button>
+    <button class="btn" id="btnTheme" type="button" aria-pressed="false" title="Toggle Day / Night Scene (T)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+      <span id="lblTheme">Night Mode</span>
+    </button>
+    <button class="btn" id="btnFull" type="button" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <span>Full</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+/* ============================================================================
+ * Smart Manhole Monitor — Flow Simulator (Avishkar 2026–27 | PG)
+ * ============================================================================ */
+(function(){
+  var NS = 'http://www.w3.org/2000/svg';
+  var IS_EMBEDDED = window.parent && window.parent !== window;
+  function $(id){ return document.getElementById(id); }
+  function el(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+  var svg = $('scene'), stage = $('stage'), labels = $('labels');
+  function fit(){
+    var cw = Math.max(1, stage.clientWidth), ch = Math.max(1, stage.clientHeight);
+    var r = cw / ch;
+    var w = Math.min(2400, Math.max(440, r * 800));
+    var x0 = 600 - w / 2;
+    svg.setAttribute('preserveAspectRatio', r >= 0.55 ? 'xMidYMid slice' : 'xMidYMid meet');
+    svg.setAttribute('viewBox', x0.toFixed(1) + ' 0 ' + w.toFixed(1) + ' 800');
+    var fs = Math.min(22, Math.max(14, 12 * w / cw));
+    labels.setAttribute('font-size', fs.toFixed(1));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 200); });
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+
+  // Sky elements (Stars visible only in Night mode; Clouds soft daylight)
+  var stars = $('stars');
+  for (var i = 0; i < 120; i++){
+    el('circle', { cx: rnd(-600, 1800), cy: rnd(0, 250), r: rnd(0.5, 1.4), fill: '#dbeafe' }, stars);
+  }
+
+  var far = $('farCity'), x = -600;
+  while (x < 1800){
+    var w = rnd(34, 72), h = rnd(58, 150);
+    el('rect', { x: x, y: 330 - h, width: w, height: h, fill: '#c4d0d4' }, far);
+    x += w + rnd(2, 8);
+  }
+
+  var near = $('nearCity');
+  function buildCity(from, to){
+    var bx = from;
+    while (bx < to){
+      var w = Math.min(rnd(44, 82), to - bx), h = rnd(105, 240);
+      if (w < 20) break;
+      el('rect', { x: bx, y: 330 - h, width: w, height: h, fill: '#aab8bd' }, near);
+      el('rect', { x: bx, y: 330 - h, width: w, height: 4, fill: '#8e9ea4' }, near);
+      for (var wy = 330 - h + 14; wy < 316; wy += 16){
+        for (var wx = bx + 8; wx < bx + w - 8; wx += 13){
+          if (Math.random() < 0.6){
+            el('rect', { x: wx, y: wy, width: 6, height: 8, fill: '#dce5e8', opacity: 0.75 }, near);
+          }
+        }
+      }
+      bx += w + rnd(4, 12);
+    }
+  }
+  buildCity(-600, 405);
+  buildCity(795, 1800);
+
+  var rocks = $('rocks');
+  for (var r = 0; r < 80; r++){
+    var rx = rnd(-600, 1800), ry = rnd(398, 588);
+    if (rx > 555 && rx < 645) continue;
+    el('ellipse', { cx: rx, cy: ry, rx: rnd(3, 8), ry: rnd(2, 5) }, rocks);
+  }
+  for (var r2 = 0; r2 < 36; r2++){
+    var rx2 = rnd(-600, 1800);
+    if (rx2 > 555 && rx2 < 645) continue;
+    el('ellipse', { cx: rx2, cy: rnd(775, 795), rx: rnd(3, 8), ry: rnd(2, 4) }, rocks);
+  }
+
+  var rungs = $('rungs');
+  for (var ry2 = 430; ry2 <= 610; ry2 += 18){
+    el('line', { x1: 578, y1: ry2, x2: 592, y2: ry2 }, rungs);
+  }
+
+  var pe = $('pipeExtra');
+  [-500, -350, -200, -50, 1250, 1400, 1550, 1700].forEach(function(dx){
+    el('line', { x1: dx, y1: 618, x2: dx, y2: 752, stroke: '#323d46', 'stroke-width': 2 }, pe);
+    el('circle', { cx: dx, cy: 609, r: 3, fill: '#5b656b' }, pe);
+  });
+
+  var cloudsG = $('clouds'), clouds = [];
+  for (var cc = 0; cc < 9; cc++){
+    var cg = el('g', {}, cloudsG), cwid = rnd(90, 210);
+    el('ellipse', { cx: 0, cy: 0, rx: cwid, ry: cwid * 0.13, fill: '#ffffff', opacity: 0.65 }, cg);
+    el('ellipse', { cx: cwid * 0.28, cy: -8, rx: cwid * 0.6, ry: cwid * 0.1, fill: '#ffffff', opacity: 0.55 }, cg);
+    var cobj = { g: cg, x: rnd(-600, 1800), y: rnd(35, 195), s: rnd(3, 8) };
+    cg.setAttribute('transform', 'translate(' + cobj.x.toFixed(1) + ',' + cobj.y.toFixed(1) + ')');
+    clouds.push(cobj);
+  }
+
+  var lamps = $('lamps');
+  [-350, 250, 950, 1550].forEach(function(lx){
+    el('rect', { x: lx - 3, y: 230, width: 5, height: 100, fill: '#6c777e' }, lamps);
+    el('rect', { x: lx - 3, y: 230, width: 32, height: 4, fill: '#6c777e' }, lamps);
+    el('rect', { x: lx + 18, y: 234, width: 16, height: 6, rx: 2, fill: '#b8c3c9' }, lamps);
+  });
+
+  var carsG = $('cars'), cars = [];
+  function makeCar(color, dir, base, speed, startX){
+    var g = el('g', {}, carsG);
+    el('rect', { x: 0, y: -13, width: 56, height: 13, rx: 3, fill: color, stroke: '#2c353b', 'stroke-width': 0.6 }, g);
+    el('path', { d: 'M12 -13 L19 -23 L40 -23 L47 -13 Z', fill: color, stroke: '#2c353b', 'stroke-width': 0.6 }, g);
+    el('path', { d: 'M16 -14 L21 -21 L29 -21 L29 -14 Z', fill: '#cfe0e6' }, g);
+    el('path', { d: 'M32 -14 L32 -21 L39 -21 L44 -14 Z', fill: '#cfe0e6' }, g);
+    el('rect', { x: 0, y: -9, width: 4, height: 4, fill: '#c53030' }, g);
+    el('rect', { x: 52, y: -9, width: 4, height: 4, fill: '#fef3c7' }, g);
+    el('polygon', { 'class': 'car-beam', points: '56,-8 126,-19 126,1', fill: 'url(#beamG)', opacity: 0 }, g);
+    el('circle', { cx: 13, cy: 0, r: 5, fill: '#262d32' }, g);
+    el('circle', { cx: 43, cy: 0, r: 5, fill: '#262d32' }, g);
+    cars.push({ g: g, dir: dir, y: base, speed: speed, x: startX });
+  }
+  var carColors = ['#546e7a', '#3b5978', '#d9e1e4', '#4e6b66', '#8d99a2'];
+  makeCar(carColors[0], 1, 350, 105, 420);
+  makeCar(carColors[2], 1, 350, 130, 900);
+  makeCar(carColors[1], 1, 350, 118, -300);
+  makeCar(carColors[3], -1, 370, 95, 760);
+  makeCar(carColors[4], -1, 370, 120, 380);
+  makeCar(carColors[2], -1, 370, 108, 1500);
+  function placeCar(c){
+    if (c.dir > 0) c.g.setAttribute('transform', 'translate(' + c.x + ',' + (c.y + (c.bob || 0)) + ')');
+    else c.g.setAttribute('transform', 'translate(' + (c.x + 56) + ',' + (c.y + (c.bob || 0)) + ') scale(-1,1)');
+  }
+  cars.forEach(placeCar);
+
+  var waterBack = $('waterBack'), waterFront = $('waterFront'), waterLine = $('waterLine');
+  var laser = $('laser'), laserGlow = $('laserGlow'), laserCore = $('laserCore');
+  var hit1 = $('hit1'), hit2 = $('hit2'), hitDot = $('hitDot');
+  var gasLayer = $('gasLayer'), bubbleLayer = $('bubbles');
+  var chartLine = $('chartLine');
+  var lvlTxt = $('lvlTxt'), gasTxt = $('gasTxt'), gasBar = $('gasBar'), distTxt = $('distTxt');
+  var badge = $('badge'), badgeTxt = $('badgeTxt'), mapPin = $('mapPin'), mapPing = $('mapPing');
+  var gasRing = $('gasRing'), halo = $('sensorHalo'), alertFx = $('alertFx'), chip = $('chip');
+  var vLevel = $('vLevel'), vGas = $('vGas'), vDist = $('vDist');
+  var stLevel = $('stLevel'), stGas = $('stGas'), stDist = $('stDist'), toastEl = $('toast');
+
+  var toastTimer = 0;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2400);
+  }
+
+  var lim = { gas: 100, bub: 40, drops: 160 };
+  var state = {
+    t: 0, k: 0, overflow: 0, mega: 0, mp: 0,
+    paused: false, hiddenByTab: false, speed: 1,
+    history: [], h: 54, fx: 0,
+    night: false,
+    synced: null,
+    nodeId: 'Manhole #01',
+    coords: [17.6683, 75.8972]
+  };
+
+  var lid = $('lid'), shaftG = $('shaftWater'), shaftRect = $('shaftRect'), shaftTopLine = $('shaftTopLine');
+  var geyser = $('geyser'), geyserCol = $('geyserCol'), geyserCore = $('geyserCore');
+  var dropLayer = $('drops'), ringLayer = $('floodRings'), floodBody = $('floodBody'), floodFoam = $('floodFoam');
+  var drops = [], rings = [], dropAcc = 0, mistAcc = 0;
+  var fl = { D: 0, reach: 1 };
+  function floodAt(x){
+    var d = Math.abs(x - 600) / fl.reach;
+    if (d >= 1) return 0;
+    var p = Math.min(1, (1 - d) * 2.5);
+    return fl.D * p * p * (3 - 2 * p);
+  }
+  function geyserPath(h0, hT, wb, gh){
+    var b = 376, top = b - gh;
+    return 'M' + (600 - h0) + ' ' + b + ' C' + (600 - h0 + 2) + ' ' + (b - gh * 0.45) + ' ' + (600 - hT + wb) + ' ' + (b - gh * 0.8) + ' ' + (600 - hT + wb) + ' ' + top +
+      ' L' + (600 + hT + wb) + ' ' + top + ' C' + (600 + hT + wb) + ' ' + (b - gh * 0.8) + ' ' + (600 + h0 - 2) + ' ' + (b - gh * 0.45) + ' ' + (600 + h0) + ' ' + b + ' Z';
+  }
+  var gasParts = [], bubbles = [];
+  var gasTimer = 0, histTimer = 0, textTimer = 0, bubTimer = 0;
+  var FLOOR = 752;
+
+  function spawnGas(){
+    if (gasParts.length > lim.gas) return;
+    var px = Math.random() < 0.6 ? rnd(-300, 1500) : rnd(-580, 1780);
+    if (Math.random() < 0.3) px = rnd(520, 680);
+    var c = el('circle', { cx: px, cy: 0, r: 6, fill: 'url(#gasG)' }, gasLayer);
+    gasParts.push({ e: c, x: px, y: FLOOR - state.h - 2, vx: rnd(-6, 6), vy: -rnd(14, 34), r: rnd(7, 13), life: 0, max: rnd(5, 9) });
+  }
+  function spawnBubble(wy){
+    if (bubbles.length > lim.bub) return;
+    var bx = Math.random() < 0.5 ? rnd(-300, 1500) : rnd(-580, 1780);
+    var by = rnd(wy + 12, FLOOR - 6);
+    var c = el('circle', { cx: bx, cy: by, r: rnd(1.5, 3.5), opacity: 0.6 }, bubbleLayer);
+    bubbles.push({ e: c, x: bx, y: by, vy: rnd(14, 30), ph: rnd(0, 6.28) });
+  }
+
+  function evaluateSafety(benchDistCm, gasAdc){
+    if (gasAdc >= 1000) return { cls: 'bad', color: '#c53030', label: 'GAS DANGER', isWarn: true };
+    if (benchDistCm <= 10) return { cls: 'bad', color: '#c53030', label: 'CRITICAL', isWarn: true };
+    if (benchDistCm <= 20) return { cls: 'bad', color: '#c53030', label: 'DANGER', isWarn: true };
+    if (benchDistCm <= 30) return { cls: 'warn', color: '#b8730d', label: 'CAUTION', isWarn: true };
+    return { cls: 'ok', color: '#157a4b', label: 'SAFE', isWarn: false };
+  }
+
+  function update(dt){
+    state.t += dt;
+    var t = state.t;
+    if (state.overflow > 0) state.overflow -= dt;
+    if (state.mega > 0) state.mega -= dt;
+    var dmp = (state.mega > 0 ? 1 : 0) - state.mp;
+    state.mp += Math.max(-dt * 0.1, Math.min(dt * 0.07, dmp));
+    var mp = state.mp;
+    var manualActive = (state.overflow > 0 || mp > 0.02);
+
+    var benchDistCm, gasAdc;
+    if (!manualActive && state.synced){
+      benchDistCm = state.synced.distanceCm;
+      gasAdc = state.synced.gasAdc;
+      // Map bench cm (0..250) cleanly into tunnel water height (34..122 px)
+      var normDepth = 1 - Math.max(0, Math.min(1, benchDistCm / 80));
+      var targetH = 38 + normDepth * 84 + 3.5 * Math.sin(t * 0.8);
+      state.h += (targetH - state.h) * Math.min(1, dt * 2.5);
+    } else {
+      var target = manualActive ? 1 : 0;
+      state.k += (target - state.k) * Math.min(1, dt * 0.9);
+      var k = state.k;
+      state.h = 54 + 6 * Math.sin(t * 0.5) + 2.5 * Math.sin(t * 1.7) + k * 50 + Math.min(1, mp / 0.3) * 30;
+      benchDistCm = Math.max(4, 52 - (state.h - 45) * 0.52);
+      gasAdc = Math.round(310 + k * 780 + mp * 420 + 25 * Math.sin(t * 0.7));
+    }
+
+    var sp = Math.max(0, Math.min(1, (mp - 0.25) / 0.35)); sp = sp * sp * (3 - 2 * sp);
+    var shaftTop = 618 - sp * 238;
+    var gp = Math.max(0, Math.min(1, (mp - 0.6) / 0.2));
+    var fp = Math.max(0, Math.min(1, (mp - 0.66) / 0.34));
+    var lvlMeters = (state.h + (618 - shaftTop)) / 100;
+    var wy = FLOOR - state.h;
+    var gasRatio = Math.min(1.5, gasAdc / 1000);
+    var estH2sPpm = Math.round(gasAdc * 0.04);
+    var evalRes = evaluateSafety(benchDistCm, gasAdc);
+    var isAlert = evalRes.isWarn;
+
+    var d1 = 'M-600 ' + FLOOR, d2 = 'M-600 ' + FLOOR, dl = '';
+    for (var px = -600; px <= 1800; px += 15){
+      var y1 = wy + Math.sin(px * 0.02 + t * 2.2) * 3.5 + Math.sin(px * 0.055 - t * 1.4) * 2;
+      var y2 = wy - 4 + Math.sin(px * 0.016 - t * 1.6 + 1) * 4;
+      d1 += ' L' + px + ' ' + y1.toFixed(1);
+      d2 += ' L' + px + ' ' + y2.toFixed(1);
+      dl += (px === -600 ? 'M' : ' L') + px + ' ' + y1.toFixed(1);
+    }
+    waterFront.setAttribute('d', d1 + ' L1800 ' + FLOOR + ' Z');
+    waterBack.setAttribute('d', d2 + ' L1800 ' + FLOOR + ' Z');
+    waterLine.setAttribute('d', dl);
+
+    var surf = wy + Math.sin(600 * 0.02 + t * 2.2) * 3.5 + Math.sin(600 * 0.055 - t * 1.4) * 2;
+    if (sp > 0) surf = Math.max(420, Math.min(surf, shaftTop));
+    ['laser', 'laserGlow', 'laserCore'].forEach(function(id){ $(id).setAttribute('y2', surf); });
+    hit1.setAttribute('cy', surf); hit2.setAttribute('cy', surf); hitDot.setAttribute('cy', surf);
+    var shaftClearM = ((surf - 418) / 100);
+    distTxt.textContent = 'Clearance = ' + shaftClearM.toFixed(2) + ' m';
+    laser.setAttribute('stroke', evalRes.cls === 'bad' ? '#c53030' : (evalRes.cls === 'warn' ? '#b8730d' : '#0284c7'));
+    laserGlow.setAttribute('stroke', evalRes.cls === 'bad' ? '#c53030' : '#0ea5e9');
+
+    if (sp > 0){
+      var wv = Math.sin(t * 6) * 1.5;
+      shaftG.setAttribute('opacity', '1');
+      shaftRect.setAttribute('y', (shaftTop + 2 + wv).toFixed(1));
+      shaftRect.setAttribute('height', Math.max(0, 618 - shaftTop - 2 - wv).toFixed(1));
+      shaftTopLine.setAttribute('y', (shaftTop + wv).toFixed(1));
+    } else { shaftG.setAttribute('opacity', '0'); }
+
+    var gh = gp * (96 + 20 * Math.sin(t * 7));
+    if (gp > 0){
+      var hwT = 8 + gp * 12, wb = Math.sin(t * 9) * 4;
+      lid.setAttribute('transform', 'translate(' + (gp * 18).toFixed(1) + ',' + (-gp * 34 - Math.abs(Math.sin(t * 9)) * 4 * gp).toFixed(1) + ') rotate(' + (gp * 16 + Math.sin(t * 12) * 2 * gp).toFixed(1) + ' 600 372)');
+      geyser.setAttribute('opacity', '1');
+      geyserCol.setAttribute('d', geyserPath(22, hwT, wb, gh));
+      geyserCore.setAttribute('d', geyserPath(10, hwT * 0.45, wb * 0.6, gh * 0.92));
+    } else {
+      lid.setAttribute('transform', '');
+      geyser.setAttribute('opacity', '0');
+    }
+
+    fl.D = 28 * Math.min(1, fp * 1.6);
+    fl.reach = 60 + fp * 2400;
+    if (fp > 0){
+      var xs = [], ys = [];
+      for (var fx = -600; fx <= 1800; fx += 20){
+        var dep = floodAt(fx);
+        if (dep > 0.4){
+          var ww = (Math.sin(fx * 0.045 + t * 3) * 1.8 + Math.sin(fx * 0.02 - t * 2) * 1.2) * Math.min(1, dep / 6);
+          xs.push(fx); ys.push(376 - dep + ww);
+        }
+      }
+      if (xs.length > 1){
+        var fb = 'M' + xs[0] + ' 377', ff = '';
+        for (var q2 = 0; q2 < xs.length; q2++){
+          fb += ' L' + xs[q2] + ' ' + ys[q2].toFixed(1);
+          ff += (q2 === 0 ? 'M' : ' L') + xs[q2] + ' ' + ys[q2].toFixed(1);
+        }
+        floodBody.setAttribute('d', fb + ' L' + xs[xs.length - 1] + ' 377 Z');
+        floodFoam.setAttribute('d', ff);
+      }
+    } else {
+      floodBody.setAttribute('d', '');
+      floodFoam.setAttribute('d', '');
+    }
+
+    if (gp > 0){
+      dropAcc = Math.min(4, dropAcc + dt * 120 * gp);
+      while (dropAcc >= 1 && drops.length < lim.drops){
+        dropAcc -= 1;
+        var side = Math.random() < 0.25, sgn = Math.random() < 0.5 ? -1 : 1;
+        var dx0 = side ? 600 + sgn * rnd(14, 26) : 600 + rnd(-9, 9);
+        var dy0 = side ? 374 : 376 - gh + rnd(-4, 6);
+        var dr0 = rnd(1.4, 3.4);
+        var dc = el('circle', { cx: dx0, cy: dy0, r: dr0, opacity: 0.9 }, dropLayer);
+        drops.push({ e: dc, x: dx0, y: dy0, vx: side ? sgn * rnd(80, 230) : rnd(-120, 120), vy: -(side ? rnd(60, 150) : rnd(40, 150)), life: 0, max: 0, mist: false, r: dr0 });
+      }
+      mistAcc = Math.min(3, mistAcc + dt * 14 * gp);
+      while (mistAcc >= 1 && drops.length < lim.drops + 30){
+        mistAcc -= 1;
+        var mx0 = 600 + rnd(-14, 14), my0 = 376 - gh, mr0 = rnd(9, 15);
+        var mc = el('circle', { cx: mx0, cy: my0, r: mr0, fill: '#d5f7f5', opacity: 0.25 }, dropLayer);
+        drops.push({ e: mc, x: mx0, y: my0, vx: rnd(-12, 12), vy: 0, life: 0, max: rnd(0.9, 1.5), mist: true, r: mr0 });
+      }
+    }
+    for (var di = drops.length - 1; di >= 0; di--){
+      var dr = drops[di], rm = false;
+      dr.life += dt;
+      if (dr.mist){
+        dr.y -= 26 * dt; dr.x += dr.vx * dt; dr.r += dt * 10;
+        dr.e.setAttribute('opacity', Math.max(0, 0.28 * (1 - dr.life / dr.max)).toFixed(2));
+        if (dr.life >= dr.max) rm = true;
+      } else {
+        dr.vy += 520 * dt; dr.x += dr.vx * dt; dr.y += dr.vy * dt;
+        var sy = 376 - floodAt(dr.x);
+        if (dr.vy > 0 && dr.y >= sy - 1){
+          rm = true;
+          if (rings.length < 26 && Math.random() < 0.6){
+            var re = el('ellipse', { cx: dr.x.toFixed(1), cy: sy.toFixed(1), rx: 3, ry: 0.7 }, ringLayer);
+            rings.push({ e: re, age: 0 });
+          }
+        }
+      }
+      if (rm){ dropLayer.removeChild(dr.e); drops.splice(di, 1); }
+      else {
+        dr.e.setAttribute('cx', dr.x.toFixed(1)); dr.e.setAttribute('cy', dr.y.toFixed(1));
+        if (dr.mist) dr.e.setAttribute('r', dr.r.toFixed(1));
+      }
+    }
+    for (var ri = rings.length - 1; ri >= 0; ri--){
+      var rg = rings[ri]; rg.age += dt;
+      if (rg.age > 0.8){ ringLayer.removeChild(rg.e); rings.splice(ri, 1); continue; }
+      var rr = 3 + rg.age * 55;
+      rg.e.setAttribute('rx', rr.toFixed(1));
+      rg.e.setAttribute('ry', (rr * 0.2).toFixed(1));
+      rg.e.setAttribute('opacity', (1 - rg.age / 0.8).toFixed(2));
+    }
+
+    gasTimer -= dt;
+    if (gasTimer <= 0){ spawnGas(); gasTimer = Math.max(0.06, (0.45 - Math.min(0.9, gasRatio) * 0.35) * rnd(0.7, 1.3)); }
+    for (var gi = gasParts.length - 1; gi >= 0; gi--){
+      var p = gasParts[gi]; p.life += dt;
+      if (Math.abs(p.x - 600) < 120) p.vx += (600 - p.x) * 0.35 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 2.4;
+      if (p.y < 632 && Math.abs(p.x - 600) > 26){ p.y = 632; p.vy = 0; p.vx += rnd(-8, 8) * dt; }
+      if (p.y < 632 && Math.abs(p.x - 600) <= 26){ p.vy = -26; p.vx *= 0.9; }
+      var a = Math.min(1, p.life * 1.2) * Math.max(0, 1 - p.life / p.max);
+      p.e.setAttribute('cx', p.x.toFixed(1)); p.e.setAttribute('cy', p.y.toFixed(1)); p.e.setAttribute('r', p.r.toFixed(1));
+      p.e.setAttribute('opacity', (a * (0.3 + Math.min(1, gasRatio) * 0.55)).toFixed(2));
+      if (p.life >= p.max || p.y < 440){ gasLayer.removeChild(p.e); gasParts.splice(gi, 1); }
+    }
+
+    bubTimer -= dt;
+    if (bubTimer <= 0){ spawnBubble(wy); bubTimer = 0.11; }
+    for (var b = bubbles.length - 1; b >= 0; b--){
+      var bb = bubbles[b]; bb.y -= bb.vy * dt; bb.x += Math.sin(t * 3 + bb.ph) * 8 * dt;
+      bb.e.setAttribute('cx', bb.x.toFixed(1)); bb.e.setAttribute('cy', bb.y.toFixed(1));
+      if (bb.y <= wy + 2){ bubbleLayer.removeChild(bb.e); bubbles.splice(b, 1); }
+    }
+
+    var cf = 1 - 0.88 * fp;
+    for (var c = 0; c < cars.length; c++){
+      var car = cars[c];
+      car.x += car.dir * car.speed * cf * dt;
+      if (car.dir > 0 && car.x > 1900) car.x = -700;
+      if (car.dir < 0 && car.x < -700) car.x = 1900;
+      car.bob = fp * Math.sin(t * 3 + c) * 2;
+      placeCar(car);
+    }
+    for (var ci = 0; ci < clouds.length; ci++){
+      var cl = clouds[ci]; cl.x += cl.s * dt;
+      if (cl.x > 1900) cl.x = -700;
+      cl.g.setAttribute('transform', 'translate(' + cl.x.toFixed(1) + ',' + cl.y.toFixed(1) + ')');
+    }
+
+    var fxT = (evalRes.cls === 'bad' ? 0.06 + 0.04 * Math.sin(t * 6) : 0) + mp * 0.06;
+    state.fx += (fxT - state.fx) * Math.min(1, dt * 4);
+    alertFx.setAttribute('opacity', Math.max(0, state.fx).toFixed(3));
+
+    histTimer -= dt;
+    if (histTimer <= 0){
+      histTimer = 0.25;
+      state.history.push(lvlMeters);
+      if (state.history.length > 40) state.history.shift();
+      var pts = [];
+      for (var n = 0; n < state.history.length; n++){
+        var hx = 622 + n * (132 / 39);
+        var hy = 174 - Math.min(3.8, state.history[n]) / 3.8 * 54;
+        pts.push(hx.toFixed(1) + ',' + hy.toFixed(1));
+      }
+      chartLine.setAttribute('points', pts.join(' '));
+      chartLine.setAttribute('stroke', evalRes.color);
+    }
+
+    textTimer -= dt;
+    if (textTimer <= 0){
+      textTimer = 0.2;
+      lvlTxt.textContent = lvlMeters.toFixed(2) + ' m';
+      vLevel.textContent = lvlMeters.toFixed(2) + ' m';
+      vDist.textContent = benchDistCm.toFixed(1) + ' cm';
+      vGas.textContent = Math.round(gasAdc) + ' ADC (~' + estH2sPpm + ' ppm)';
+
+      stLevel.className = 'stat' + (evalRes.cls === 'bad' && benchDistCm <= 20 ? ' danger' : (evalRes.cls === 'warn' ? ' warn' : ''));
+      stDist.className = 'stat' + (benchDistCm <= 20 ? ' danger' : (benchDistCm <= 30 ? ' warn' : ''));
+      stGas.className = 'stat' + (gasAdc >= 1000 ? ' danger' : (gasAdc >= 700 ? ' warn' : ''));
+
+      gasTxt.textContent = Math.round(gasAdc) + ' ADC';
+      gasTxt.setAttribute('fill', gasAdc >= 1000 ? '#c53030' : (gasAdc >= 700 ? '#b8730d' : '#157a4b'));
+      gasBar.setAttribute('width', Math.min(132, (gasAdc / 1500) * 132).toFixed(1));
+      gasBar.setAttribute('fill', gasAdc >= 1000 ? '#c53030' : (gasAdc >= 700 ? '#b8730d' : '#157a4b'));
+
+      var lab = mp > 0.55 ? 'MEGA FLOOD' : evalRes.label;
+      badge.setAttribute('fill', evalRes.color);
+      badgeTxt.textContent = lab;
+      mapPin.setAttribute('fill', evalRes.color);
+      mapPing.setAttribute('stroke', evalRes.color);
+      gasRing.setAttribute('stroke', evalRes.color);
+      $('lidBeacon').setAttribute('fill', evalRes.color);
+      $('liveDot').style.background = evalRes.color;
+      halo.setAttribute('r', (38 + Math.sin(t * 3) * 3).toFixed(1));
+
+      var wantCls = 'chip ' + evalRes.cls;
+      if (chip.className !== wantCls || chip.textContent !== lab){
+        chip.className = wantCls;
+        chip.textContent = lab;
+      }
+    }
+  }
+
+  var last = performance.now();
+  function frame(now){
+    var raw = (now - last) / 1000;
+    last = now;
+    var dt = Math.min(0.05, raw);
+    if (!state.paused && !state.hiddenByTab){
+      update(dt * state.speed);
+    }
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', function(){ last = performance.now(); });
+  update(0.016);
+  requestAnimationFrame(frame);
+
+  // Sync from Main Web-GIS Shell via postMessage
+  window.addEventListener('message', function(event){
+    var msg = event.data;
+    if (!msg || msg.source !== 'smc-iot-shell') return;
+
+    if (msg.type === 'SMC_VISIBILITY'){
+      state.hiddenByTab = !msg.active;
+      last = performance.now();
+      return;
+    }
+
+    if (msg.type === 'SMC_TELEMETRY_SYNC'){
+      state.synced = {
+        distanceCm: Number(msg.distanceCm) || 0,
+        gasAdc: Number(msg.gasAdc) || 0
+      };
+      if (msg.nodeId) state.nodeId = msg.nodeId;
+      if (Array.isArray(msg.coords) && msg.coords.length === 2){
+        state.coords = msg.coords;
+      }
+      var coordStr = state.coords[0].toFixed(4) + ', ' + state.coords[1].toFixed(4);
+      var modeStr = msg.isLiveHardware ? 'LIVE ESP32' : 'SIMULATED';
+      $('simNodeSub').textContent = state.nodeId + ' • ' + modeStr + ' • Smart Manhole Monitor';
+      $('insetNodeLabel').textContent = state.nodeId + ' // ' + coordStr;
+    }
+  });
+
+  if (IS_EMBEDDED){
+    window.parent.postMessage({ source: 'smc-iot-child', type: 'SMC_CHILD_READY', view: 'simulator' }, '*');
+  }
+
+  var icoPlay = '<polygon points="7,4 20,12 7,20"/>';
+  var icoPause = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+  var btnPause = $('btnPause'), btnOver = $('btnOver'), btnSpeed = $('btnSpeed');
+  var btnLabels = $('btnLabels'), btnTheme = $('btnTheme'), btnFull = $('btnFull');
+  var btnMega = $('btnMega'), lblMegaS = $('lblMegaS'), lblMegaL = $('lblMegaL');
+
+  function togglePause(){
+    state.paused = !state.paused;
+    $('icoPause').innerHTML = state.paused ? icoPlay : icoPause;
+    $('lblPause').textContent = state.paused ? 'Play' : 'Pause';
+    btnPause.classList.toggle('active', !state.paused);
+    showToast(state.paused ? 'Paused' : 'Playing');
+  }
+
+  function setOverUI(on){
+    btnOver.classList.toggle('on', on);
+    btnOver.setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('lblOver').textContent = on ? 'Stop' : 'Overflow';
+  }
+  function toggleOverflow(){
+    if (state.paused) togglePause();
+    if (state.overflow > 0){ state.overflow = 0; setOverUI(false); showToast('Overflow stopped'); return; }
+    state.overflow = 12; setOverUI(true); showToast('Overflow simulated — level & gas rising');
+  }
+  setInterval(function(){ if (state.overflow <= 0 && btnOver.classList.contains('on')) setOverUI(false); }, 400);
+
+  var speeds = [1, 2, 0.5], si = 0;
+  function cycleSpeed(){
+    si = (si + 1) % speeds.length;
+    state.speed = speeds[si];
+    $('lblSpeed').textContent = 'Speed ' + state.speed + 'x';
+    btnSpeed.classList.toggle('active', state.speed !== 1);
+    showToast('Speed ' + state.speed + 'x');
+  }
+
+  function toggleLabels(){
+    var hidden = labels.style.display === 'none';
+    labels.style.display = hidden ? '' : 'none';
+    btnLabels.classList.toggle('active', hidden);
+    btnLabels.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+  }
+
+  function toggleTheme(){
+    state.night = !state.night;
+    document.body.classList.toggle('theme-night', state.night);
+    btnTheme.classList.toggle('active', state.night);
+    btnTheme.setAttribute('aria-pressed', state.night ? 'true' : 'false');
+    $('lblTheme').textContent = state.night ? 'Day Mode' : 'Night Mode';
+    $('skyRect').setAttribute('fill', state.night ? 'url(#skyNight)' : 'url(#skyDay)');
+    $('groundRect').setAttribute('fill', state.night ? 'url(#groundNight)' : 'url(#groundDay)');
+    $('subBaseRect').setAttribute('fill', state.night ? '#3d3942' : '#c7b9a3');
+    $('stars').setAttribute('opacity', state.night ? '0.85' : '0');
+    $('dashBg').setAttribute('fill', state.night ? '#121d24' : '#ffffff');
+    $('dashBg').setAttribute('stroke', state.night ? '#28353e' : '#c8d2ce');
+    $('insetMapBg').setAttribute('fill', state.night ? '#18262e' : '#eef3f2');
+    $('chartBox').setAttribute('fill', state.night ? '#0f161b' : '#f5f7f6');
+    $('lvlTxt').setAttribute('fill', state.night ? '#e6eef2' : '#1a2328');
+    $('dashTitle').setAttribute('fill', state.night ? '#5eead4' : '#0f5f5a');
+    document.querySelectorAll('.car-beam').forEach(function(b){ b.setAttribute('opacity', state.night ? '0.45' : '0'); });
+  }
+
+  var canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (!canFull) btnFull.style.display = 'none';
+  function toggleFull(){
+    if (!canFull) return;
+    var de = document.documentElement;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement){
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        (de.requestFullscreen || de.webkitRequestFullscreen).call(de);
+      }
+    } catch (e){}
+  }
+
+  function setMegaUI(on){
+    btnMega.classList.toggle('on', on);
+    btnMega.setAttribute('aria-pressed', on ? 'true' : 'false');
+    lblMegaS.textContent = on ? 'Stop' : 'Mega';
+    lblMegaL.textContent = on ? 'Stop Flood' : 'Mega Flood';
+  }
+  function toggleMega(){
+    if (state.paused) togglePause();
+    if (state.mega > 0){ state.mega = 0; setMegaUI(false); showToast('Flood receding'); return; }
+    state.mega = 30; setMegaUI(true); showToast('Mega flood simulated — manhole surcharging');
+  }
+  setInterval(function(){ if (state.mega <= 0 && btnMega.classList.contains('on')) setMegaUI(false); }, 400);
+
+  btnMega.addEventListener('click', toggleMega);
+  btnPause.addEventListener('click', togglePause);
+  btnOver.addEventListener('click', toggleOverflow);
+  btnSpeed.addEventListener('click', cycleSpeed);
+  btnLabels.addEventListener('click', toggleLabels);
+  btnTheme.addEventListener('click', toggleTheme);
+  btnFull.addEventListener('click', toggleFull);
+
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = (e.key || '').toLowerCase();
+    if (k === ' ' || k === 'spacebar' || k === 'p'){ e.preventDefault(); if (!e.repeat) togglePause(); }
+    else if (k === 'o'){ if (!e.repeat) toggleOverflow(); }
+    else if (k === 'm'){ if (!e.repeat) toggleMega(); }
+    else if (k === 's'){ if (!e.repeat) cycleSpeed(); }
+    else if (k === 'l'){ if (!e.repeat) toggleLabels(); }
+    else if (k === 't'){ if (!e.repeat) toggleTheme(); }
+    else if (k === 'f'){ if (!e.repeat) toggleFull(); }
+  });
+})();
+</script>
+</body>
+</html>

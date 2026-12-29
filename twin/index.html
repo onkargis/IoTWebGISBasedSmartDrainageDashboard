@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  Smart Manhole Monitor — 3D Hardware Digital Twin
+  Project  : IoT & Web-GIS Based Smart Manhole and Toxic Gas Monitoring System for Worker Safety
+  Category : Engineering & Technology | Level: PG | Avishkar 2026–27
+  Geometry : Procedural Three.js geometry — no external CAD/mesh assets exposed.
+  ============================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="author" content="Avishkar 2026–27 | PG" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Hardware Twin | Smart Manhole Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f5f7f6;
+      --surface: #ffffff;
+      --surface-translucent: rgba(255, 255, 255, 0.96);
+      --border: #d8dfdc;
+      --text: #1a2328;
+      --muted: #53626a;
+      --accent: #0f5f5a;
+      --accent-soft: #eaf3f2;
+      --accent-hover: #0b4a46;
+
+      --safe: #157a4b;
+      --safe-bg: #eaf6f0;
+      --safe-border: #b6e0cc;
+
+      --warn: #b8730d;
+      --warn-bg: #fdf5e6;
+      --warn-border: #f2d29b;
+
+      --danger: #c53030;
+      --danger-bg: #fcecec;
+      --danger-border: #f3b8b8;
+
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, Menlo, monospace;
+      --shadow: 0 4px 16px rgba(26, 35, 40, 0.08), 0 1px 3px rgba(26, 35, 40, 0.05);
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #f8faf9 0%, #eff3f1 65%, #e5ece9 100%);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .card {
+      background: var(--surface-translucent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    /* Top Engineering Bar */
+    .header-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .brand-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border-radius: 5px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-switch button.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .pill.safe { background: var(--safe-bg); color: var(--safe); border-color: var(--safe-border); }
+    .pill.safe .dot { background: var(--safe); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+    .pill.warn .dot { background: var(--warn); }
+    .pill.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .pill.danger .dot { background: var(--danger); animation: blink 0.85s infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.8); }
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .net-note {
+      font-size: 11px;
+      color: var(--warn);
+      font-weight: 600;
+      display: none;
+      padding: 0 4px;
+    }
+
+    .net-note.visible { display: inline-block; }
+
+    /* Left Vertical Elevation Datum Reference Card */
+    .datum-card {
+      position: fixed;
+      top: 76px;
+      left: 12px;
+      z-index: 19;
+      padding: 10px 12px;
+      width: 228px;
+      font-size: 11.5px;
+    }
+
+    .datum-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .datum-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .datum-mode-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .datum-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .datum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .datum-row strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .datum-cal-note {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    /* Demo Preset Bar (visible in Demo mode) */
+    .preset-bar {
+      position: fixed;
+      top: 76px;
+      right: 12px;
+      z-index: 19;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-bar.hidden { display: none; }
+
+    .preset-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0 4px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .preset-btn:hover { background: var(--bg); border-color: #b7c4be; }
+    .preset-btn.active[data-preset="safe"] { background: var(--safe-bg); color: var(--safe); border-color: var(--safe-border); }
+    .preset-btn.active[data-preset="caution"] { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+    .preset-btn.active[data-preset="critical"],
+    .preset-btn.active[data-preset="gas"] { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+
+    /* Right-side Component Info Card */
+    .info-card {
+      position: fixed;
+      top: 124px;
+      right: 12px;
+      width: 324px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+      z-index: 22;
+      padding: 14px 16px;
+      transform: translateX(360px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+
+    .info-card.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .info-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .info-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .info-cat {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .info-bom {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .info-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover { background: #e9efec; color: var(--text); }
+
+    .info-block {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+
+    .info-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .info-text {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .info-copy {
+      margin-top: 11px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Bottom Control Dock */
+    .control-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 21;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .dock-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-btn:hover { border-color: #9fb3ac; background: var(--bg); }
+    .dock-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .hint-chip {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .watermark {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      z-index: 18;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    /* Offline / WebGL Fallback Banner */
+    .error-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .error-overlay.show { display: flex; }
+
+    .error-box {
+      max-width: 460px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .error-box h2 { font-size: 16px; color: var(--danger); margin-bottom: 8px; }
+    .error-box p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    @media (max-width: 900px) {
+      .datum-card { display: none; }
+      .watermark { display: none; }
+      .hint-chip { display: none; }
+      .brand-card { padding: 7px 10px; }
+      .brand-title { font-size: 13px; }
+      .brand-sub { font-size: 10px; }
+      .status-strip { width: 100%; justify-content: space-between; }
+      .preset-bar { top: auto; bottom: 64px; left: 10px; right: 10px; justify-content: center; }
+      .info-card {
+        top: auto;
+        right: 10px;
+        left: 10px;
+        bottom: 64px;
+        width: auto;
+        max-height: 50vh;
+        transform: translateY(120%);
+      }
+      .info-card.open { transform: translateY(0); }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap" oncontextmenu="return false;"></div>
+
+  <!-- Top Header -->
+  <header class="header-bar">
+    <div class="card brand-card">
+      <div class="brand-icon">3D</div>
+      <div>
+        <div class="brand-title">Smart Manhole 3D Twin</div>
+        <div class="brand-sub" id="twin-node-subtitle">IoT &amp; Web-GIS &bull; Avishkar 2026&ndash;27 | PG</div>
+      </div>
+    </div>
+
+    <div class="card status-strip">
+      <div class="mode-switch" role="group" aria-label="Telemetry Source">
+        <button id="btn-mode-demo" class="active" type="button">Demo Sim</button>
+        <button id="btn-mode-live" type="button">Live Sync</button>
+      </div>
+      <span class="pill">Dist (cm): <span id="val-dist" class="metric-val">42.0 cm</span></span>
+      <span class="pill">Gas (ADC): <span id="val-gas" class="metric-val">320</span></span>
+      <span id="alert-pill" class="pill safe"><span class="dot"></span><span id="alert-label">Safe</span></span>
+      <span id="net-note" class="net-note"></span>
+    </div>
+  </header>
+
+  <!-- Vertical Elevation Datum Reference -->
+  <aside class="card datum-card" aria-label="Vertical Elevation Datum Reference">
+    <div class="datum-head">
+      <span class="datum-title">Elevation Datum</span>
+      <span class="datum-mode-tag" id="datum-scale-tag">BENCH cm</span>
+    </div>
+    <div class="datum-rows">
+      <div class="datum-row"><span>Road Surface</span><strong>0.00 m</strong></div>
+      <div class="datum-row"><span>Sensor Face (IP68)</span><strong>-0.16 m</strong></div>
+      <div class="datum-row"><span>RCC Pipe Invert</span><strong>-2.80 m</strong></div>
+      <div class="datum-row"><span>Active Beam Span</span><strong id="datum-beam-span">2.46 m</strong></div>
+    </div>
+    <div class="datum-cal-note">
+      <strong>Prototype Bench:</strong> HC-SR04 in cm (Safe &gt;30, Crit &le;10); MQ-135/MQ-4 in raw ADC 0&ndash;4095 (Danger &ge;1000).
+    </div>
+  </aside>
+
+  <!-- Demo Preset Buttons -->
+  <div id="preset-bar" class="card preset-bar">
+    <span class="preset-label">Presets:</span>
+    <button class="preset-btn active" data-preset="safe" type="button">Safe</button>
+    <button class="preset-btn" data-preset="caution" type="button">Caution</button>
+    <button class="preset-btn" data-preset="critical" type="button">Critical Flood</button>
+    <button class="preset-btn" data-preset="gas" type="button">Gas Danger</button>
+  </div>
+
+  <!-- Click-to-Inspect Info Card -->
+  <aside id="info-card" class="card info-card" aria-live="polite">
+    <div class="info-head">
+      <div>
+        <div class="info-badges">
+          <span id="info-cat" class="info-cat">IoT Hardware</span>
+          <span id="info-bom" class="info-bom">BOM-01</span>
+        </div>
+        <div id="info-name" class="info-name">ESP32 Microcontroller PCB</div>
+      </div>
+      <button id="info-close" class="close-btn" type="button" title="Close">&times;</button>
+    </div>
+    <div class="info-block">
+      <div class="info-label">Technical Specifications &amp; GPIO Pins</div>
+      <div id="info-specs" class="info-text"></div>
+    </div>
+    <div class="info-block">
+      <div class="info-label">Functional Role in System</div>
+      <div id="info-func" class="info-text"></div>
+    </div>
+    <div class="info-copy">Smart Manhole Monitor &bull; Avishkar 2026&ndash;27 | PG</div>
+  </aside>
+
+  <div class="hint-chip">Click any 3D component to inspect BOM &amp; GPIO specs &bull; Drag to orbit &bull; Scroll to zoom</div>
+
+  <!-- Compact Control Dock -->
+  <nav class="card control-dock" aria-label="3D Viewer Controls">
+    <button id="btn-road" class="dock-btn active" type="button">Road &amp; Cover</button>
+    <button id="btn-xray" class="dock-btn" type="button">X-Ray Housing</button>
+    <button id="btn-beam" class="dock-btn active" type="button">Ultrasonic Beam</button>
+    <button id="btn-explode" class="dock-btn" type="button">Exploded View</button>
+    <button id="btn-reset" class="dock-btn" type="button">Reset View</button>
+  </nav>
+
+  <div class="watermark">Smart Manhole Monitor &bull; Avishkar 2026&ndash;27 | PG</div>
+
+  <!-- Offline / CDN Error Overlay -->
+  <div id="error-overlay" class="error-overlay">
+    <div class="error-box">
+      <h2>3D Hardware Twin Unavailable Offline</h2>
+      <p id="error-msg">Unable to load Three.js WebGL engine from CDN or initialize hardware context. Check internet connectivity or open via VS Code Live Server / GitHub Pages.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    /* ========================================================================
+     * Smart Manhole Monitor — 3D Hardware Digital Twin (Avishkar 2026–27 | PG)
+     * Procedural Three.js 3D Digital Twin — Coordinate Map:
+     *   CAD (x_mm, y_mm, z_mm) -> Three.js (x, y, z) = (x/1000, z/1000, -y/1000)
+     *   Origin (0,0,0) = Top center of IoT module flush with road surface.
+     *   Cutaway rear half sits at Z <= 0, facing +Z straight at the viewer.
+     * ======================================================================== */
+
+    let THREE, OrbitControls;
+    try {
+      THREE = await import("three");
+      ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+    } catch (err) {
+      document.getElementById("error-overlay").classList.add("show");
+      document.getElementById("error-msg").textContent =
+        "Failed to load Three.js ES module (" + err.message + "). Please check internet access or serve over HTTP/HTTPS.";
+      throw err;
+    }
+
+    const FIREBASE_URL = "https://iot-webgis-default-rtdb.firebaseio.com/manhole_01.json";
+    const IS_EMBEDDED = window.parent && window.parent !== window;
+
+    // ------------------------------------------------------------------------
+    // 1. COMPONENT METADATA DATABASE (Single Source of Truth BOM + GPIO Pins)
+    // ------------------------------------------------------------------------
+    const PART_INFO = {
+      SOLAR: {
+        bom: "BOM-01 | PWR-PV",
+        name: "Top Solar Panel",
+        cat: "Power / Energy Harvesting",
+        specs: "5V Monocrystalline Circular Photovoltaic Disc (OD 176 mm, Tempered Glass, Silver Radial & Concentric Busbars).",
+        func: "Harvests road-surface sunlight to continuously trickle-charge the internal dual 18650 Li-ion battery pack."
+      },
+      ANTENNA: {
+        bom: "BOM-02 | RF-DOME",
+        name: "RF Antenna Dome",
+        cat: "IoT Hardware / Telemetry",
+        specs: "Low-Profile Charcoal Polycarbonate Wi-Fi/BLE Dome (OD 34 mm, height 6 mm above solar glass).",
+        func: "Enables reliable 2.4 GHz Wi-Fi JSON push every 2s through the cast-iron manhole cover to Firebase RTDB."
+      },
+      BEZEL: {
+        bom: "BOM-03 | MECH-FLG",
+        name: "Road-Stud Upper Flange & M8 Bolts",
+        cat: "IoT Hardware / Mechanical",
+        specs: "OD 240 x 20 mm Chamfered Aluminum/SS Flange (15 deg drive-over slope) with 6x flush recessed M8 hex socket bolts (BCD 210 mm).",
+        func: "Mounts the module flush inside the manhole cover so vehicular traffic safely rolls over without impact damage."
+      },
+      HOUSING: {
+        bom: "BOM-04 | IP68-ENC",
+        name: "IP68 Hollow Housing, O-Ring & Locking Nut",
+        cat: "IoT Hardware / Enclosure",
+        specs: "Hollow Threaded Al/SS Body (OD 150 / ID 130 mm, 10 mm wall), OD 148 mm Silicone O-Ring (r = 2.5 mm @ Z = -20 mm), forged Hex Locking Nut (184 mm AF).",
+        func: "Protects internal electronics from sewer moisture, heavy road traffic loads, and corrosive H2S / CH4 gases."
+      },
+      ESP32: {
+        bom: "BOM-05 | MCU-ESP32",
+        name: "ESP32 Microcontroller PCB",
+        cat: "IoT Hardware / Compute",
+        specs: "ESP-WROOM-32 Dual-Core Wi-Fi/BLE Board (55 x 28 x 2 mm) on 4x brass standoffs. Ultrasonic TRIG=GPIO 26, ECHO=GPIO 25; Gas AO=GPIO 34; LEDs=GPIO 33/32/27; Buzzer=GPIO 14.",
+        func: "Polls HC-SR04 & MQ-135/MQ-4 sensors every 2 seconds, evaluates 3-tier safety logic, and pushes JSON telemetry to Firebase."
+      },
+      POWER: {
+        bom: "BOM-06 | BAT-18650",
+        name: "Dual 18650 Li-Ion Battery & Charge Controller",
+        cat: "Power / Energy Storage",
+        specs: "2x 18650 Li-Ion Cells (OD 18 x 65 mm) in matte-charcoal cradle + 26 x 17 mm Solar Charge Controller PCB with copper inductor & protection ICs.",
+        func: "Stores harvested solar energy for 24x7 uninterrupted underground operation through nights and monsoon cloud cover."
+      },
+      BUZZER: {
+        bom: "BOM-07 | ALM-BUZ",
+        name: "5V Active Piezo Buzzer",
+        cat: "Safety / Audible Alert",
+        specs: "OD 12 x 10 mm Cylindrical 5V Active Piezo Buzzer | Control Pin: GPIO 14 (10 s replay delay between alert bursts).",
+        func: "Generates loud local audible warnings inside/near the manhole when toxic gas (>=1000 ADC) or critical overflow (<=10 cm) occurs."
+      },
+      LEDS: {
+        bom: "BOM-08 | ALM-LED",
+        name: "3-Tier Status Indicator LEDs",
+        cat: "Safety / Visual Alert",
+        specs: "3x Flush Bezel LED Lenses | GREEN_LED: GPIO 33 (>30 cm), YELLOW_LED: GPIO 32 (20–30 cm), RED_LED: GPIO 27 (<=20 cm or Gas >=1000).",
+        func: "Displays immediate on-site safety state to municipal sanitation workers before opening or entering the chamber."
+      },
+      ULTRASONIC: {
+        bom: "BOM-09 | SNS-HCSR04",
+        name: "HC-SR04 Ultrasonic Sensor",
+        cat: "Sensor / Water Level",
+        specs: "Dual Downward Transducers (OD 16 mm, 24 mm spacing) + Rear Driver PCB | Pins: TRIG = GPIO 26, ECHO = GPIO 25.",
+        func: "Measures distance in cm (Safe >30 cm, Caution 20–30 cm, Danger 10–20 cm, Critical <=10 cm) to flag blockages & flood risk."
+      },
+      GAS: {
+        bom: "BOM-10 | SNS-MQ135",
+        name: "MQ-135 / MQ-4 Gas Sensor",
+        cat: "Sensor / Toxic Gas",
+        specs: "Stainless-Steel Mesh Cap (OD 20 mm) + Ceramic Heater Base & 6-Pin Carrier | Pin: AO = GPIO 34 | Threshold: >= 1000 raw ADC (0–4095).",
+        func: "Detects hazardous sewer gases (Methane CH4, H2S, Ammonia) to prevent fatal suffocation before worker entry."
+      },
+      WIRING: {
+        bom: "BOM-11 | HARNESS",
+        name: "3D Color-Coded Wiring Harness",
+        cat: "IoT Hardware / Interconnect",
+        specs: "2.0 mm Insulated Copper Jumper Wires (Red +V, Charcoal GND, Yellow US GPIO 25/26, Green Gas GPIO 34, Cyan Buzzer GPIO 14).",
+        func: "Links solar panel, charge controller, dual 18650 cells, ESP32 GPIOs, buzzer, and downward bulkhead sensors."
+      },
+      CARRIER: {
+        bom: "BOM-12 | FRAME",
+        name: "Internal Mounting Frame & Brass Standoffs",
+        cat: "IoT Hardware / Structure",
+        specs: "Open-center tier carrier ring, cross-rails, battery shelf & 4x vertical 5 mm brass pillars.",
+        func: "Mechanically anchors both PCB tiers and the battery cradle solidly inside the hollow IP68 housing."
+      },
+      BEAM: {
+        bom: "BOM-13 | FIELD",
+        name: "Ultrasonic Sensing Beam Envelope",
+        cat: "Sensor / Acoustic Field",
+        specs: "Dynamic Translucent Cyan Acoustic Cone stretching from HC-SR04 transducer tips (-0.16 m) to live wastewater surface.",
+        func: "Visualizes real-time downward ultrasonic pulse coverage and changing water surface clearance."
+      },
+      COVER: {
+        bom: "CIVIL-01 | EN-124",
+        name: "Cast Iron Manhole Cover & Frame",
+        cat: "Civil Structure / Access",
+        specs: "Heavy-Duty EN-124 Gunmetal Gray Cover (OD 650 mm, 12 radial checker ribs) & Anchor Frame (OD 800 / 860 mm) at 0.00 m Datum.",
+        func: "Carries heavy municipal road traffic loads while seating the central flush road-stud IoT monitoring module."
+      },
+      SHAFT: {
+        bom: "CIVIL-02 | CHAMBER",
+        name: "Precast Concrete Shaft & Reducing Cone",
+        cat: "Civil Structure / Chamber",
+        specs: "Grade Ring (ID 600), Reducing Cone (ID 600–1200 mm), Ringed Chamber (ID 1200 mm, 120 mm wall, 500 mm joints), Base Slab & Benching.",
+        func: "Provides structural chamber access, flow benching, and vertical clearance above the sewer main."
+      },
+      STEPS: {
+        bom: "CIVIL-03 | LADDER",
+        name: "Encapsulated Safety Step Irons",
+        cat: "Civil Structure / Worker Safety",
+        specs: "6x U-Shaped Orange Polymer-Coated Steel Steps (300 mm vertical pitch) embedded in rear concrete wall.",
+        func: "Provides corrosion-resistant footholds for safe inspection and municipal maintenance access."
+      },
+      PIPE: {
+        bom: "CIVIL-04 | RCC-NP3",
+        name: "RCC NP3 Main Sewer Pipe & Bedding",
+        cat: "Civil Structure / Drainage",
+        specs: "ID 700 mm / 85 mm Wall RCC NP3 Pipe (invert @ -2.80 m, centerline @ -2.45 m), 2x Bell-and-Spigot Socket Collars & Concrete Bedding.",
+        func: "Carries municipal urban wastewater flow continuously monitored by the IoT sensor array overhead."
+      },
+      WATER: {
+        bom: "HYD-01 | FLOW",
+        name: "Wastewater Flow Volume",
+        cat: "Hydraulic / Live Telemetry",
+        specs: "Translucent Animated Teal Flow Body inside RCC NP3 sewer main — height scales smoothly with ultrasonic distance readings.",
+        func: "Represents real-time sewage water depth monitored for urban blockage and monsoon overflow prevention."
+      },
+      ROAD: {
+        bom: "CIVIL-05 | PAVEMENT",
+        name: "Multi-Layer Road Pavement & Soil Cutaway",
+        cat: "Civil Structure / Street Context",
+        specs: "Asphalt (80 mm), WBM Base (150 mm), GSB Sub-Base (170 mm), Native Soil (-0.40 to -3.30 m), 45 deg Kerb & Storm Gutter.",
+        func: "Illustrates authentic municipal road pavement layers surrounding the Smart Manhole installation."
+      }
+    };
+
+    // ------------------------------------------------------------------------
+    // 2. RENDERER, SCENE, CAMERA & BRIGHT STUDIO LIGHTING RIG
+    // ------------------------------------------------------------------------
+    const container = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.01, 45);
+    const DEFAULT_CAM_POS = new THREE.Vector3(3.8, 2.3, 6.2);
+    const DEFAULT_TARGET = new THREE.Vector3(0.0, -1.25, -0.45);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxDistance = 18;
+    controls.minDistance = 0.18;
+    controls.target.copy(DEFAULT_TARGET);
+    controls.update();
+
+    const hemi = new THREE.HemisphereLight(0xf8fbfa, 0xa5b5af, 1.12);
+    scene.add(hemi);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.42);
+    scene.add(ambient);
+
+    const dirLight = new THREE.DirectionalLight(0xfffdf6, 1.42);
+    dirLight.position.set(5.5, 8.2, 6.5);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 26;
+    dirLight.shadow.camera.left = -5;
+    dirLight.shadow.camera.right = 5;
+    dirLight.shadow.camera.top = 4;
+    dirLight.shadow.camera.bottom = -5;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0xd9f2ee, 0.62);
+    rimLight.position.set(-5.0, 2.5, -4.5);
+    scene.add(rimLight);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 12),
+      new THREE.ShadowMaterial({ opacity: 0.12 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -3.305;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    // ------------------------------------------------------------------------
+    // 3. PROCEDURAL CANVAS TEXTURES (Zero External Assets)
+    // ------------------------------------------------------------------------
+    function makeSolarTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      const cx = 256, cy = 256;
+      const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, 256);
+      g.addColorStop(0, "#102d66");
+      g.addColorStop(1, "#0a1f47");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.strokeStyle = "rgba(180, 210, 255, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 512; i += 8) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2.6;
+      for (const r of [110, 168, 224]) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 2.4;
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52);
+        ctx.lineTo(cx + Math.cos(a) * 252, cy + Math.sin(a) * 252);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeGrainTexture(baseHex, dotHex, count = 1800) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = dotHex;
+      for (let i = 0; i < count; i++) {
+        const s = 1 + (i % 3);
+        ctx.globalAlpha = 0.08 + ((i * 37) % 100) / 550;
+        ctx.fillRect((i * 73) % 256, (i * 151) % 256, s, s);
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeMeshCapTexture() {
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#5c5749";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#d1c5a4";
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i <= 128; i += 8) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. MATERIALS (Brighter Gunmetal Cast Iron for Crisp Radial Ribs)
+    // ------------------------------------------------------------------------
+    const mats = {
+      asphalt: new THREE.MeshStandardMaterial({ map: makeGrainTexture("#4c5258", "#353b40"), roughness: 0.88, metalness: 0.02 }),
+      wbm: new THREE.MeshStandardMaterial({ map: makeGrainTexture("#8c877c", "#5e594f", 2600), roughness: 0.94, metalness: 0.0 }),
+      gsb: new THREE.MeshStandardMaterial({ map: makeGrainTexture("#ad9876", "#7e6b4f", 2600), roughness: 0.94, metalness: 0.0 }),
+      soil: new THREE.MeshStandardMaterial({ map: makeGrainTexture("#6d523c", "#4b3625", 2800), roughness: 0.96, metalness: 0.0 }),
+      concrete: new THREE.MeshStandardMaterial({ map: makeGrainTexture("#adb4b1", "#88908d"), roughness: 0.85, metalness: 0.0 }),
+      concreteLt: new THREE.MeshStandardMaterial({ color: 0xc5cac7, roughness: 0.82, metalness: 0.0 }),
+      concreteDk: new THREE.MeshStandardMaterial({ color: 0x919996, roughness: 0.86, metalness: 0.0 }),
+      gutter: new THREE.MeshStandardMaterial({ color: 0x7d8583, roughness: 0.84, metalness: 0.0 }),
+      marking: new THREE.MeshStandardMaterial({ color: 0xf4f6f5, roughness: 0.55, metalness: 0.0 }),
+      castIron: new THREE.MeshStandardMaterial({ color: 0x626d77, roughness: 0.40, metalness: 0.72 }),
+      castIronRib: new THREE.MeshStandardMaterial({ color: 0x78848f, roughness: 0.36, metalness: 0.76 }),
+      aluminum: new THREE.MeshStandardMaterial({ color: 0xcbd2d8, roughness: 0.30, metalness: 0.88 }),
+      stainless: new THREE.MeshStandardMaterial({ color: 0xd9dfe4, roughness: 0.22, metalness: 0.94 }),
+      nutSteel: new THREE.MeshStandardMaterial({ color: 0x858d94, roughness: 0.38, metalness: 0.84 }),
+      brass: new THREE.MeshStandardMaterial({ color: 0xc89b3c, roughness: 0.28, metalness: 0.90 }),
+      copper: new THREE.MeshStandardMaterial({ color: 0xc26635, roughness: 0.32, metalness: 0.88 }),
+      stepOrange: new THREE.MeshStandardMaterial({ color: 0xe66a14, roughness: 0.42, metalness: 0.08 }),
+      solar: new THREE.MeshStandardMaterial({ map: makeSolarTexture(), roughness: 0.14, metalness: 0.35 }),
+      rfDome: new THREE.MeshStandardMaterial({ color: 0x373d44, roughness: 0.30, metalness: 0.10 }),
+      oring: new THREE.MeshStandardMaterial({ color: 0xd94326, roughness: 0.40, metalness: 0.0 }),
+      pcbGreen: new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.42, metalness: 0.18 }),
+      pcbBlue: new THREE.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.42, metalness: 0.18 }),
+      batBlue: new THREE.MeshStandardMaterial({ color: 0x1e88c7, roughness: 0.32, metalness: 0.24 }),
+      darkPoly: new THREE.MeshStandardMaterial({ color: 0x2f353b, roughness: 0.56, metalness: 0.08 }),
+      mqMesh: new THREE.MeshStandardMaterial({ map: makeMeshCapTexture(), roughness: 0.42, metalness: 0.78 }),
+      wireRed: new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.46 }),
+      wireDark: new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.48 }),
+      wireYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45 }),
+      wireGreen: new THREE.MeshStandardMaterial({ color: 0x22a559, roughness: 0.45 }),
+      wireCyan: new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.45 }),
+      wastewater: new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.14, metalness: 0.08, transparent: true, opacity: 0.48, depthWrite: false }),
+      beam: new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.35, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+      gasHaze: new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }),
+      ledGreen: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.15, roughness: 0.2 }),
+      ledYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0xd97706, emissiveIntensity: 0.15, roughness: 0.2 }),
+      ledRed: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.15, roughness: 0.2 }),
+      datumTick: new THREE.MeshBasicMaterial({ color: 0x0f5f5a })
+    };
+
+    const inspectable = [];
+    const shellMeshes = [];
+    const roadAndCoverGroup = new THREE.Group();
+    const iotRoot = new THREE.Group();
+    const grpTopBezel = new THREE.Group();
+    const grpSolarDome = new THREE.Group();
+    const grpInternals = new THREE.Group();
+    const grpLowerHousing = new THREE.Group();
+    const grpSensors = new THREE.Group();
+    scene.add(roadAndCoverGroup);
+    scene.add(iotRoot);
+    iotRoot.add(grpTopBezel, grpSolarDome, grpInternals, grpLowerHousing, grpSensors);
+
+    function registerPart(obj, partKey, isShell = false) {
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.partKey = partKey;
+          child.userData.isShell = isShell;
+          child.castShadow = !child.material.transparent;
+          child.receiveShadow = true;
+          inspectable.push(child);
+          if (isShell) shellMeshes.push(child);
+        }
+      });
+      return obj;
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. GEOMETRY HELPERS
+    // ------------------------------------------------------------------------
+    function makeCutawaySlab(width, depth, yBot, yTop, cutR, mat) {
+      const hw = width * 0.5;
+      const s = new THREE.Shape();
+      s.moveTo(-hw, 0);
+      s.lineTo(-cutR, 0);
+      const segs = 40;
+      for (let i = 1; i < segs; i++) {
+        const a = Math.PI - (Math.PI * i) / segs;
+        s.lineTo(Math.cos(a) * cutR, Math.sin(a) * cutR);
+      }
+      s.lineTo(cutR, 0);
+      s.lineTo(hw, 0);
+      s.lineTo(hw, depth);
+      s.lineTo(-hw, depth);
+      s.closePath();
+
+      const g = new THREE.ExtrudeGeometry(s, { depth: yTop - yBot, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, yBot, 0);
+      return new THREE.Mesh(g, mat);
+    }
+
+    function makeLatheCutaway(rzPoints, mat, segs = 56) {
+      const pts = rzPoints.map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y));
+      const g = new THREE.LatheGeometry(pts, segs, Math.PI * 0.5, Math.PI);
+      const grp = new THREE.Group();
+      grp.add(new THREE.Mesh(g, mat));
+
+      const capShapePos = new THREE.Shape();
+      capShapePos.moveTo(rzPoints[0][0], rzPoints[0][1]);
+      for (let i = 1; i < rzPoints.length; i++) capShapePos.lineTo(rzPoints[i][0], rzPoints[i][1]);
+      capShapePos.closePath();
+      const capGPos = new THREE.ShapeGeometry(capShapePos);
+      grp.add(new THREE.Mesh(capGPos, mat));
+
+      const capGNeg = capGPos.clone();
+      capGNeg.scale(-1, 1, 1);
+      const idx = capGNeg.index;
+      if (idx) {
+        for (let i = 0; i < idx.count; i += 3) {
+          const tmp = idx.getX(i + 1);
+          idx.setX(i + 1, idx.getX(i + 2));
+          idx.setX(i + 2, tmp);
+        }
+        idx.needsUpdate = true;
+      }
+      capGNeg.computeVertexNormals();
+      grp.add(new THREE.Mesh(capGNeg, mat));
+      return grp;
+    }
+
+    function makeBox(cx, cy, cz, dx, dy, dz, mat) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(dx, dy, dz), mat);
+      m.position.set(cx, cy, cz);
+      return m;
+    }
+
+    function makeCylY(cx, y0, y1, cz, r, mat, segs = 32) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Math.abs(y1 - y0), segs), mat);
+      m.position.set(cx, 0.5 * (y0 + y1), cz);
+      return m;
+    }
+
+    function makeCylX(x0, x1, cy, cz, r, mat, segs = 28) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Math.abs(x1 - x0), segs), mat);
+      m.rotation.z = Math.PI / 2;
+      m.position.set(0.5 * (x0 + x1), cy, cz);
+      return m;
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. BUILD CIVIL ROAD PAVEMENT, MANHOLE CHAMBER & RCC SEWER PIPE
+    // ------------------------------------------------------------------------
+    const asphalt = makeCutawaySlab(6.0, 1.2, -0.08, 0.0, 0.48, mats.asphalt);
+    roadAndCoverGroup.add(registerPart(asphalt, "ROAD"));
+
+    const wbmBase = makeCutawaySlab(6.0, 1.8, -0.23, -0.08, 0.48, mats.wbm);
+    scene.add(registerPart(wbmBase, "ROAD"));
+
+    const gsbSub = makeCutawaySlab(6.0, 1.8, -0.40, -0.23, 0.525, mats.gsb);
+    scene.add(registerPart(gsbSub, "ROAD"));
+
+    function makeSideSoil(x0, x1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, -3.30);
+      s.lineTo(0, -2.95);
+      s.lineTo(0.532, -2.95);
+      s.lineTo(0.532, -2.60);
+      const rP = 0.437;
+      for (let i = 0; i <= 18; i++) {
+        const a = Math.asin(-0.15 / rP) + (i / 18) * (Math.PI * 0.5 - Math.asin(-0.15 / rP));
+        s.lineTo(Math.cos(a) * rP, -2.45 + Math.sin(a) * rP);
+      }
+      s.lineTo(0, -0.40);
+      s.lineTo(1.80, -0.40);
+      s.lineTo(1.80, -3.30);
+      s.closePath();
+
+      const g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false });
+      g.rotateY(Math.PI / 2);
+      g.translate(x0, 0, 0);
+      return new THREE.Mesh(g, mats.soil);
+    }
+    scene.add(registerPart(makeSideSoil(-3.0, -0.722), "ROAD"));
+    scene.add(registerPart(makeSideSoil(0.722, 3.0), "ROAD"));
+    const soilRear = makeBox(0.0, -1.85, -1.26, 1.444, 2.90, 1.076, mats.soil);
+    scene.add(registerPart(soilRear, "ROAD"));
+
+    const gutterShape = new THREE.Shape();
+    gutterShape.moveTo(1.20, -0.08);
+    gutterShape.lineTo(1.30, -0.08);
+    gutterShape.lineTo(1.30, -0.045);
+    gutterShape.lineTo(1.27, -0.045);
+    gutterShape.lineTo(1.22, -0.002);
+    gutterShape.lineTo(1.20, -0.002);
+    gutterShape.closePath();
+    const gutterGeo = new THREE.ExtrudeGeometry(gutterShape, { depth: 6.0, bevelEnabled: false });
+    gutterGeo.rotateY(Math.PI / 2);
+    gutterGeo.translate(-3.0, 0, 0);
+    roadAndCoverGroup.add(registerPart(new THREE.Mesh(gutterGeo, mats.gutter), "ROAD"));
+
+    const kerbShape = new THREE.Shape();
+    kerbShape.moveTo(1.30, -0.08);
+    kerbShape.lineTo(1.80, -0.08);
+    kerbShape.lineTo(1.80, 0.15);
+    kerbShape.lineTo(1.345, 0.15);
+    kerbShape.lineTo(1.30, 0.105);
+    kerbShape.closePath();
+    const kerbGeo = new THREE.ExtrudeGeometry(kerbShape, { depth: 6.0, bevelEnabled: false });
+    kerbGeo.rotateY(Math.PI / 2);
+    kerbGeo.translate(-3.0, 0, 0);
+    roadAndCoverGroup.add(registerPart(new THREE.Mesh(kerbGeo, mats.concreteLt), "ROAD"));
+
+    for (const dx of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) {
+      roadAndCoverGroup.add(registerPart(makeBox(dx, 0.0015, -0.60, 0.52, 0.003, 0.12, mats.marking), "ROAD"));
+    }
+
+    const gradeRing = makeLatheCutaway([
+      [0.30, -0.20], [0.46, -0.20], [0.46, -0.05], [0.432, -0.05], [0.432, -0.075], [0.30, -0.075]
+    ], mats.concrete);
+    scene.add(registerPart(gradeRing, "SHAFT"));
+
+    const coneShaft = makeLatheCutaway([
+      [0.60, -0.80], [0.72, -0.80], [0.42, -0.20], [0.30, -0.20]
+    ], mats.concrete);
+    scene.add(registerPart(coneShaft, "SHAFT"));
+
+    const shaftProf = [[0.60, -2.10], [0.72, -2.10]];
+    for (const ry of [-1.80, -1.30]) {
+      shaftProf.push([0.72, ry - 0.008], [0.708, ry], [0.72, ry + 0.008]);
+    }
+    shaftProf.push([0.72, -0.80], [0.60, -0.80]);
+    for (const ry of [-1.30, -1.80]) {
+      shaftProf.push([0.60, ry + 0.008], [0.612, ry], [0.60, ry - 0.008]);
+    }
+    scene.add(registerPart(makeLatheCutaway(shaftProf, mats.concrete), "SHAFT"));
+
+    const lowerBack = makeLatheCutaway([
+      [0.60, -2.80], [0.72, -2.80], [0.72, -2.10], [0.60, -2.10]
+    ], mats.concreteDk, 36);
+    scene.add(registerPart(lowerBack, "SHAFT"));
+
+    const baseSlab = makeLatheCutaway([
+      [0.001, -3.00], [0.92, -3.00], [0.92, -2.80], [0.001, -2.80]
+    ], mats.concreteDk);
+    scene.add(registerPart(baseSlab, "SHAFT"));
+
+    // Subtle 3D Vertical Datum Ticks on Left Shaft Exterior (-0.75 m)
+    const datumGrp = new THREE.Group();
+    datumGrp.add(makeBox(-0.78, -1.40, 0.02, 0.006, 2.80, 0.006, mats.datumTick));
+    for (const dy of [0.0, -0.16, -2.45, -2.80]) {
+      datumGrp.add(makeBox(-0.75, dy, 0.02, 0.06, 0.008, 0.008, mats.datumTick));
+    }
+    scene.add(datumGrp);
+
+    const stepsGrp = new THREE.Group();
+    function addStep(y, halfW, zBar, zWall) {
+      stepsGrp.add(makeCylX(-halfW, halfW, y, zBar, 0.012, mats.stepOrange, 14));
+      stepsGrp.add(makeBox(-halfW, y, 0.5 * (zBar + zWall), 0.024, 0.024, Math.abs(zWall - zBar), mats.stepOrange));
+      stepsGrp.add(makeBox(halfW, y, 0.5 * (zBar + zWall), 0.024, 0.024, Math.abs(zWall - zBar), mats.stepOrange));
+      for (const sx of [-halfW, halfW]) {
+        const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 10), mats.stepOrange);
+        elbow.position.set(sx, y, zBar);
+        stepsGrp.add(elbow);
+      }
+    }
+    addStep(-0.55, 0.12, -0.35, -0.49);
+    for (const ry of [-0.85, -1.15, -1.45, -1.75, -2.05]) addStep(ry, 0.16, -0.45, -0.61);
+    scene.add(registerPart(stepsGrp, "STEPS"));
+
+    function makeHalfPipeArc(x0, x1, rIn, rOut, mat) {
+      const s = new THREE.Shape();
+      s.absarc(0, -2.45, rOut, -Math.PI / 2, Math.PI / 2, false);
+      s.absarc(0, -2.45, rIn, Math.PI / 2, -Math.PI / 2, true);
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false, curveSegments: 36 });
+      g.rotateY(Math.PI / 2);
+      g.translate(x0, 0, 0);
+      return new THREE.Mesh(g, mat);
+    }
+    scene.add(registerPart(makeHalfPipeArc(-3.0, 3.0, 0.35, 0.435, mats.concreteDk), "PIPE"));
+    for (const jx of [-1.8, 1.8]) {
+      scene.add(registerPart(makeHalfPipeArc(jx - 0.09, jx + 0.09, 0.434, 0.51, mats.concreteLt), "PIPE"));
+    }
+
+    function makeBeddingBlock(x0, x1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, -2.95);
+      s.lineTo(0.53, -2.95);
+      s.lineTo(0.53, -2.60);
+      const rP = 0.435;
+      const startA = Math.asin(-0.15 / rP);
+      for (let i = 0; i <= 16; i++) {
+        const a = startA - (i / 16) * (startA + Math.PI / 2);
+        s.lineTo(Math.cos(a) * rP, -2.45 + Math.sin(a) * rP);
+      }
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false });
+      g.rotateY(Math.PI / 2);
+      g.translate(x0, 0, 0);
+      return new THREE.Mesh(g, mats.concrete);
+    }
+    scene.add(registerPart(makeBeddingBlock(-3.0, -0.72), "PIPE"));
+    scene.add(registerPart(makeBeddingBlock(0.72, 3.0), "PIPE"));
+
+    const waterGeo = new THREE.BoxGeometry(5.98, 1.0, 0.34);
+    const waterMesh = new THREE.Mesh(waterGeo, mats.wastewater);
+    waterMesh.position.set(0, -2.65, -0.17);
+    scene.add(registerPart(waterMesh, "WATER"));
+
+    const waterTopGeo = new THREE.PlaneGeometry(5.98, 0.34, 36, 4);
+    waterTopGeo.rotateX(-Math.PI / 2);
+    const waterTop = new THREE.Mesh(waterTopGeo, new THREE.MeshStandardMaterial({
+      color: 0x2dd4bf, emissive: 0x0f766e, emissiveIntensity: 0.25,
+      transparent: true, opacity: 0.52, roughness: 0.10, depthWrite: false
+    }));
+    waterTop.position.set(0, -2.50, -0.17);
+    scene.add(registerPart(waterTop, "WATER"));
+
+    const gasHazeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.56, 1.25, 28, 1, false, Math.PI * 0.5, Math.PI),
+      mats.gasHaze
+    );
+    gasHazeMesh.position.set(0, -1.75, 0);
+    scene.add(gasHazeMesh);
+
+    // Cast-iron EN-124 frame & cover (OD 0.65 m, crisp bright gunmetal ribs)
+    const coverGrp = new THREE.Group();
+    const frameMesh = new THREE.LatheGeometry([
+      new THREE.Vector2(0.30, -0.075), new THREE.Vector2(0.43, -0.075),
+      new THREE.Vector2(0.43, -0.05), new THREE.Vector2(0.40, -0.05),
+      new THREE.Vector2(0.40, 0.0), new THREE.Vector2(0.328, 0.0),
+      new THREE.Vector2(0.328, -0.05), new THREE.Vector2(0.30, -0.05)
+    ], 56);
+    coverGrp.add(new THREE.Mesh(frameMesh, mats.castIron));
+    const covDisc = new THREE.LatheGeometry([
+      new THREE.Vector2(0.076, -0.048), new THREE.Vector2(0.325, -0.048),
+      new THREE.Vector2(0.325, -0.0022), new THREE.Vector2(0.121, -0.0022),
+      new THREE.Vector2(0.121, -0.0202), new THREE.Vector2(0.076, -0.0202)
+    ], 56);
+    coverGrp.add(new THREE.Mesh(covDisc, mats.castIron));
+    for (const rg of [0.155, 0.215, 0.275, 0.318]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rg, 0.0048, 8, 56), mats.castIronRib);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -0.0018;
+      coverGrp.add(ring);
+    }
+    for (let i = 0; i < 12; i++) {
+      const rib = makeBox(0, -0.0008, 0, 0.18, 0.0028, 0.0075, mats.castIronRib);
+      const piv = new THREE.Group();
+      rib.position.x = 0.22;
+      piv.add(rib);
+      piv.rotation.y = (i * Math.PI) / 6;
+      coverGrp.add(piv);
+    }
+    roadAndCoverGroup.add(registerPart(coverGrp, "COVER"));
+
+    // ------------------------------------------------------------------------
+    // 7. BUILD INTACT SMART IOT MODULE (5 EXPLODED-VIEW SUB-GROUPS)
+    // ------------------------------------------------------------------------
+    const flangeGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.014, -0.020), new THREE.Vector2(0.120, -0.020),
+      new THREE.Vector2(0.120, -0.016), new THREE.Vector2(0.1157, -0.0008),
+      new THREE.Vector2(0.1149, 0.0), new THREE.Vector2(0.0908, 0.0),
+      new THREE.Vector2(0.090, -0.0008), new THREE.Vector2(0.090, -0.0045),
+      new THREE.Vector2(0.014, -0.0045)
+    ], 64);
+    grpTopBezel.add(registerPart(new THREE.Mesh(flangeGeo, mats.aluminum), "BEZEL", true));
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const bx = 0.105 * Math.cos(a), bz = -0.105 * Math.sin(a);
+      grpTopBezel.add(registerPart(makeCylY(bx, -0.0058, 0.0001, bz, 0.006, mats.stainless, 20), "BEZEL", true));
+      const sock = makeCylY(bx, -0.0025, 0.00025, bz, 0.0032, mats.darkPoly, 6);
+      grpTopBezel.add(registerPart(sock, "BEZEL", true));
+    }
+
+    const ledGreenMesh = makeCylY(0.096 * Math.cos(-75 * Math.PI / 180), -0.0022, 0.0004, -0.096 * Math.sin(-75 * Math.PI / 180), 0.0024, mats.ledGreen, 18);
+    const ledYellowMesh = makeCylY(0.096 * Math.cos(-90 * Math.PI / 180), -0.0022, 0.0004, -0.096 * Math.sin(-90 * Math.PI / 180), 0.0024, mats.ledYellow, 18);
+    const ledRedMesh = makeCylY(0.096 * Math.cos(-105 * Math.PI / 180), -0.0022, 0.0004, -0.096 * Math.sin(-105 * Math.PI / 180), 0.0024, mats.ledRed, 18);
+    grpTopBezel.add(registerPart(ledGreenMesh, "LEDS"));
+    grpTopBezel.add(registerPart(ledYellowMesh, "LEDS"));
+    grpTopBezel.add(registerPart(ledRedMesh, "LEDS"));
+
+    const solarGeo = new THREE.CylinderGeometry(0.088, 0.088, 0.0035, 64);
+    const solarMesh = new THREE.Mesh(solarGeo, mats.solar);
+    solarMesh.position.y = -0.00275;
+    grpSolarDome.add(registerPart(solarMesh, "SOLAR", true));
+
+    const domePts = [new THREE.Vector2(0.0001, -0.0045), new THREE.Vector2(0.017, -0.0045), new THREE.Vector2(0.017, -0.001)];
+    for (let i = 1; i <= 16; i++) {
+      const a = (i * Math.PI * 0.5) / 16;
+      domePts.push(new THREE.Vector2(Math.max(0.0001, 0.017 * Math.cos(a)), -0.001 + 0.006 * Math.sin(a)));
+    }
+    grpSolarDome.add(registerPart(new THREE.Mesh(new THREE.LatheGeometry(domePts, 40), mats.rfDome), "ANTENNA", true));
+
+    const bodyPts = [[0.0001, -0.150], [0.0725, -0.150], [0.075, -0.1475]];
+    for (const ry of [-0.1335, -0.125, -0.1165, -0.108, -0.0995, -0.091, -0.0825, -0.074]) {
+      bodyPts.push([0.075, ry - 0.0016], [0.0728, ry - 0.0008], [0.0728, ry + 0.0008], [0.075, ry + 0.0016]);
+    }
+    bodyPts.push([0.075, -0.020], [0.065, -0.020], [0.065, -0.140], [0.0001, -0.140]);
+    const bodyGeo = new THREE.LatheGeometry(bodyPts.map(([r, y]) => new THREE.Vector2(r, y)), 56);
+    const bodyMat = mats.aluminum.clone();
+    bodyMat.side = THREE.DoubleSide;
+    grpLowerHousing.add(registerPart(new THREE.Mesh(bodyGeo, bodyMat), "HOUSING", true));
+
+    const oring = new THREE.Mesh(new THREE.TorusGeometry(0.0715, 0.0025, 16, 56), mats.oring);
+    oring.rotation.x = Math.PI / 2;
+    oring.position.y = -0.020;
+    grpLowerHousing.add(registerPart(oring, "HOUSING"));
+
+    const nutShape = new THREE.Shape();
+    const nutR = 0.184 / Math.sqrt(3);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      if (i === 0) nutShape.moveTo(nutR * Math.cos(a), nutR * Math.sin(a));
+      else nutShape.lineTo(nutR * Math.cos(a), nutR * Math.sin(a));
+    }
+    nutShape.closePath();
+    const nutHole = new THREE.Path();
+    nutHole.absarc(0, 0, 0.0752, 0, Math.PI * 2, true);
+    nutShape.holes.push(nutHole);
+    const nutGeo = new THREE.ExtrudeGeometry(nutShape, { depth: 0.014, bevelEnabled: false });
+    nutGeo.rotateX(-Math.PI / 2);
+    nutGeo.translate(0, -0.064, 0);
+    grpLowerHousing.add(registerPart(new THREE.Mesh(nutGeo, mats.nutSteel), "HOUSING", true));
+
+    const carrier = new THREE.Group();
+    const ringGeo = new THREE.Shape();
+    ringGeo.absarc(0, 0, 0.064, 0, Math.PI * 2, false);
+    const ringHole = new THREE.Path();
+    ringHole.absarc(0, 0, 0.048, 0, Math.PI * 2, true);
+    ringGeo.holes.push(ringHole);
+    const shelfG = new THREE.ExtrudeGeometry(ringGeo, { depth: 0.003, bevelEnabled: false });
+    shelfG.rotateX(-Math.PI / 2);
+    shelfG.translate(0, -0.058, 0);
+    carrier.add(new THREE.Mesh(shelfG, mats.concreteDk));
+    carrier.add(makeBox(-0.002, -0.0565, -0.004, 0.096, 0.003, 0.034, mats.concreteDk));
+    carrier.add(makeBox(0, -0.0975, 0, 0.102, 0.003, 0.054, mats.concreteDk));
+    for (const [px, pz] of [[-0.044, 0.026], [0.044, 0.026], [-0.044, -0.026], [0.044, -0.026]]) {
+      carrier.add(makeCylY(px, -0.140, -0.055, pz, 0.0025, mats.brass, 12));
+    }
+    for (const [px, pz] of [[-0.0385, 0.007], [0.0105, 0.007], [-0.0385, -0.015], [0.0105, -0.015]]) {
+      carrier.add(makeCylY(px, -0.055, -0.042, pz, 0.0025, mats.brass, 12));
+    }
+    carrier.add(makeCylY(0.021, -0.055, -0.042, -0.004, 0.002, mats.brass, 12));
+    carrier.add(makeCylY(0.041, -0.055, -0.042, -0.004, 0.002, mats.brass, 12));
+    carrier.add(makeCylY(-0.014, -0.055, -0.042, 0.028, 0.0022, mats.brass, 12));
+    grpInternals.add(registerPart(carrier, "CARRIER"));
+
+    const espGrp = new THREE.Group();
+    espGrp.add(makeBox(-0.014, -0.041, -0.004, 0.055, 0.002, 0.028, mats.pcbGreen));
+    espGrp.add(makeBox(-0.004, -0.0385, -0.004, 0.018, 0.003, 0.016, mats.stainless));
+    espGrp.add(makeBox(-0.0382, -0.0385, -0.004, 0.0075, 0.003, 0.0056, mats.aluminum));
+    espGrp.add(makeBox(-0.014, -0.0385, 0.0075, 0.042, 0.003, 0.0026, mats.darkPoly));
+    espGrp.add(makeBox(-0.014, -0.0385, -0.0155, 0.042, 0.003, 0.0026, mats.darkPoly));
+    for (let k = 0; k < 13; k++) {
+      const px = -0.032 + k * 0.003;
+      espGrp.add(makeCylY(px, -0.037, -0.0342, 0.0075, 0.00045, mats.brass, 6));
+      espGrp.add(makeCylY(px, -0.037, -0.0342, -0.0155, 0.00045, mats.brass, 6));
+    }
+    grpInternals.add(registerPart(espGrp, "ESP32"));
+
+    const pwrGrp = new THREE.Group();
+    pwrGrp.add(makeBox(0.031, -0.041, -0.004, 0.026, 0.002, 0.017, mats.pcbBlue));
+    pwrGrp.add(makeBox(0.027, -0.0392, -0.0055, 0.006, 0.0016, 0.005, mats.darkPoly));
+    pwrGrp.add(makeBox(0.0365, -0.0393, -0.007, 0.004, 0.0014, 0.004, mats.darkPoly));
+    pwrGrp.add(makeCylY(0.033, -0.040, -0.0365, 0.0005, 0.0032, mats.copper, 16));
+    for (const sz of [0.011, -0.011]) {
+      pwrGrp.add(makeCylX(-0.0325, 0.0325, -0.085, sz, 0.009, mats.batBlue, 24));
+      pwrGrp.add(makeCylX(0.0325, 0.0345, -0.085, sz, 0.0038, mats.stainless, 14));
+      pwrGrp.add(makeCylX(-0.0336, -0.0325, -0.085, sz, 0.0055, mats.stainless, 14));
+    }
+    pwrGrp.add(makeBox(0, -0.095, 0, 0.0715, 0.002, 0.044, mats.darkPoly));
+    pwrGrp.add(makeBox(0, -0.088, 0.0208, 0.0715, 0.012, 0.0025, mats.darkPoly));
+    pwrGrp.add(makeBox(0, -0.088, -0.0208, 0.0715, 0.012, 0.0025, mats.darkPoly));
+    pwrGrp.add(makeBox(-0.0346, -0.088, 0, 0.002, 0.012, 0.039, mats.darkPoly));
+    pwrGrp.add(makeBox(0.0352, -0.088, 0, 0.002, 0.012, 0.039, mats.darkPoly));
+    grpInternals.add(registerPart(pwrGrp, "POWER"));
+
+    const buzGrp = new THREE.Group();
+    buzGrp.add(makeBox(-0.014, -0.041, 0.028, 0.016, 0.002, 0.016, mats.pcbGreen));
+    buzGrp.add(makeCylY(-0.014, -0.040, -0.030, 0.028, 0.006, mats.darkPoly, 24));
+    buzGrp.add(makeCylY(-0.014, -0.0302, -0.0296, 0.028, 0.0014, mats.castIron, 14));
+    grpInternals.add(registerPart(buzGrp, "BUZZER"));
+
+    const usRear = new THREE.Group();
+    usRear.add(makeBox(0, -0.135, 0.016, 0.045, 0.002, 0.020, mats.pcbBlue));
+    usRear.add(makeBox(0, -0.1325, 0.011, 0.010, 0.003, 0.004, mats.stainless));
+    usRear.add(makeBox(-0.008, -0.1332, 0.018, 0.007, 0.0016, 0.004, mats.darkPoly));
+    usRear.add(makeBox(0.008, -0.1332, 0.018, 0.007, 0.0016, 0.004, mats.darkPoly));
+    grpInternals.add(registerPart(usRear, "ULTRASONIC"));
+
+    const mqRear = new THREE.Group();
+    mqRear.add(makeCylY(0, -0.140, -0.131, -0.020, 0.010, mats.castIron, 20));
+    mqRear.add(makeCylY(0, -0.131, -0.129, -0.020, 0.013, mats.pcbGreen, 20));
+    grpInternals.add(registerPart(mqRear, "GAS"));
+
+    const wiringGrp = new THREE.Group();
+    function addWire(ptsCad, mat) {
+      const vecs = ptsCad.map(([x, y, z]) => new THREE.Vector3(x, z, -y));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      wiringGrp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0011, 8, false), mat));
+    }
+    addWire([[0.024, 0.012, -0.005], [0.024, 0.022, -0.022], [0.024, 0.012, -0.0395]], mats.wireRed);
+    addWire([[0.036, 0.012, -0.005], [0.036, 0.022, -0.022], [0.036, 0.012, -0.0395]], mats.wireDark);
+    addWire([[0.038, -0.004, -0.0405], [0.048, -0.011, -0.054], [0.048, -0.011, -0.085], [0.0342, -0.011, -0.085]], mats.wireRed);
+    addWire([[0.026, -0.004, -0.0405], [0.034, 0.024, -0.052], [-0.044, 0.024, -0.070], [-0.044, 0.011, -0.085], [-0.0335, 0.011, -0.085]], mats.wireDark);
+    addWire([[0.019, 0.008, -0.0395], [0.0155, 0.015, -0.032], [0.006, 0.0155, -0.0385]], mats.wireRed);
+    addWire([[0.019, -0.001, -0.0395], [0.0155, -0.007, -0.032], [0.006, -0.0075, -0.0385]], mats.wireDark);
+    addWire([[-0.012, -0.0075, -0.0385], [-0.012, -0.036, -0.050], [-0.012, -0.036, -0.123], [-0.002, -0.024, -0.129]], mats.wireYellow);
+    addWire([[-0.002, 0.0155, -0.0385], [-0.002, 0.034, -0.050], [-0.002, 0.034, -0.120], [0.0, 0.024, -0.126]], mats.wireGreen);
+    addWire([[-0.024, -0.0075, -0.0385], [-0.024, -0.022, -0.033], [-0.018, -0.028, -0.0395]], mats.wireCyan);
+    grpInternals.add(registerPart(wiringGrp, "WIRING"));
+
+    const usExt = new THREE.Group();
+    for (const sx of [-0.012, 0.012]) {
+      usExt.add(makeCylY(sx, -0.162, -0.141, 0.016, 0.008, mats.stainless, 28));
+      usExt.add(makeCylY(sx, -0.1623, -0.1618, 0.016, 0.0062, mats.darkPoly, 24));
+    }
+    grpSensors.add(registerPart(usExt, "ULTRASONIC"));
+
+    const mqExt = new THREE.Group();
+    mqExt.add(makeCylY(0, -0.165, -0.141, -0.020, 0.010, mats.aluminum, 28));
+    mqExt.add(makeCylY(0, -0.1654, -0.1646, -0.020, 0.0084, mats.mqMesh, 24));
+    grpSensors.add(registerPart(mqExt, "GAS"));
+
+    const beamGrp = new THREE.Group();
+    const beamConeGeo = new THREE.CylinderGeometry(0.024, 0.285, 1.0, 40, 1, true);
+    const beamConeMesh = new THREE.Mesh(beamConeGeo, mats.beam);
+    beamGrp.add(beamConeMesh);
+    const targetRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.275, 0.288, 48),
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    targetRing.rotation.x = -Math.PI / 2;
+    beamGrp.add(targetRing);
+    scene.add(registerPart(beamGrp, "BEAM"));
+
+    // ------------------------------------------------------------------------
+    // 8. STATE, SINGLE-SOURCE-OF-TRUTH SAFETY LOGIC & SHELL SYNC
+    // ------------------------------------------------------------------------
+    const state = {
+      mode: IS_EMBEDDED ? "live" : "demo",
+      nodeLabel: "Manhole #01",
+      showRoad: true,
+      xray: false,
+      showBeam: true,
+      exploded: false,
+      distanceCm: 42,
+      gas: 320,
+      alertTier: "safe",
+      blinking: false,
+      targetWaterY: -2.62,
+      currentWaterY: -2.62,
+      firebaseTimer: null
+    };
+
+    const PRESETS = {
+      safe: { dist: 42, gas: 320 },
+      caution: { dist: 24, gas: 540 },
+      critical: { dist: 8, gas: 680 },
+      gas: { dist: 38, gas: 1240 }
+    };
+
+    function evaluateAlert(dist, gas) {
+      if (gas >= 1000) return { tier: "gas", css: "danger", label: "Gas Danger", blink: true };
+      if (dist <= 10) return { tier: "critical", css: "danger", label: "Critical Flood", blink: true };
+      if (dist <= 20) return { tier: "danger", css: "danger", label: "Danger Level", blink: false };
+      if (dist <= 30) return { tier: "caution", css: "warn", label: "Caution", blink: false };
+      return { tier: "safe", css: "safe", label: "Safe", blink: false };
+    }
+
+    function applyTelemetry(dist, gas) {
+      state.distanceCm = Math.max(0, Math.min(250, Number(dist) || 0));
+      state.gas = Math.max(0, Math.min(4095, Number(gas) || 0));
+      const a = evaluateAlert(state.distanceCm, state.gas);
+      state.alertTier = a.tier;
+      state.blinking = a.blink;
+
+      document.getElementById("val-dist").textContent = `${state.distanceCm.toFixed(1)} cm`;
+      document.getElementById("val-gas").textContent = `${Math.round(state.gas)}`;
+      const pill = document.getElementById("alert-pill");
+      pill.className = `pill ${a.css}`;
+      document.getElementById("alert-label").textContent = a.label;
+
+      // Map bench distance (0..55+ cm) into pipe wastewater surface Y (-2.74..-2.22 m)
+      const norm = 1.0 - Math.max(0, Math.min(1, state.distanceCm / 55));
+      state.targetWaterY = -2.74 + norm * 0.52;
+    }
+
+    function setNetNote(text) {
+      const el = document.getElementById("net-note");
+      el.textContent = text || "";
+      el.classList.toggle("visible", Boolean(text));
+    }
+
+    async function pollStandaloneFirebase() {
+      if (state.mode !== "live" || IS_EMBEDDED) return;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch(FIREBASE_URL, { method: "GET", signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || typeof data !== "object") throw new Error("Empty payload");
+        const dist = data.distance ?? 42;
+        const gas = data.gas ?? 320;
+        setNetNote("");
+        applyTelemetry(dist, gas);
+      } catch (err) {
+        setNetNote("Offline fallback active");
+        applyTelemetry(PRESETS.safe.dist, PRESETS.safe.gas);
+      }
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      document.getElementById("btn-mode-demo").classList.toggle("active", newMode === "demo");
+      document.getElementById("btn-mode-live").classList.toggle("active", newMode === "live");
+      document.getElementById("preset-bar").classList.toggle("hidden", newMode !== "demo");
+      if (state.firebaseTimer) { clearInterval(state.firebaseTimer); state.firebaseTimer = null; }
+      if (newMode === "live") {
+        if (!IS_EMBEDDED) {
+          pollStandaloneFirebase();
+          state.firebaseTimer = setInterval(pollStandaloneFirebase, 2000);
+        } else {
+          setNetNote("");
+        }
+      } else {
+        setNetNote("");
+      }
+    }
+
+    // Receive live/selected manhole telemetry from the main Web-GIS Shell
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || msg.source !== "smc-iot-shell") return;
+
+      if (msg.type === "SMC_TELEMETRY_SYNC") {
+        if (state.mode !== "live") setMode("live");
+        const nodeTitle = msg.nodeId || "Manhole #01";
+        const modeTag = msg.isLiveHardware ? "LIVE ESP32" : "SIMULATED NODE";
+        document.getElementById("twin-node-subtitle").textContent = `${nodeTitle} • ${modeTag} • Avishkar 2026–27 | PG`;
+        setNetNote(msg.mode === "OFFLINE" ? "Shell offline — last reading" : "");
+        applyTelemetry(msg.distanceCm, msg.gasAdc);
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // 9. RAYCASTER CLICK-TO-INSPECT & HOVER CURSOR
+    // ------------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let hoveredMesh = null;
+
+    function getPickCandidates() {
+      return inspectable.filter((m) => {
+        if (!m.visible) return false;
+        let p = m.parent;
+        while (p) { if (!p.visible) return false; p = p.parent; }
+        if (state.xray && m.userData.isShell) return false;
+        return true;
+      });
+    }
+
+    function showInfoCard(key) {
+      const info = PART_INFO[key];
+      if (!info) return;
+      document.getElementById("info-cat").textContent = info.cat;
+      document.getElementById("info-bom").textContent = info.bom || "SPEC";
+      document.getElementById("info-name").textContent = info.name;
+      document.getElementById("info-specs").textContent = info.specs;
+      document.getElementById("info-func").textContent = info.func;
+      document.getElementById("info-card").classList.add("open");
+    }
+
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getPickCandidates(), false);
+      const hit = hits.length ? hits[0].object : null;
+      if (hoveredMesh !== hit) {
+        hoveredMesh = hit;
+        renderer.domElement.style.cursor = hit ? "pointer" : "grab";
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getPickCandidates(), false);
+      if (hits.length) {
+        showInfoCard(hits[0].object.userData.partKey);
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // 10. UI CONTROLS
+    // ------------------------------------------------------------------------
+    document.getElementById("info-close").addEventListener("click", () => {
+      document.getElementById("info-card").classList.remove("open");
+    });
+
+    document.getElementById("btn-mode-demo").addEventListener("click", () => setMode("demo"));
+    document.getElementById("btn-mode-live").addEventListener("click", () => setMode("live"));
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        if (p) applyTelemetry(p.dist, p.gas);
+      });
+    });
+
+    document.getElementById("btn-road").addEventListener("click", (e) => {
+      state.showRoad = !state.showRoad;
+      roadAndCoverGroup.visible = state.showRoad;
+      e.currentTarget.classList.toggle("active", state.showRoad);
+    });
+
+    document.getElementById("btn-xray").addEventListener("click", (e) => {
+      state.xray = !state.xray;
+      e.currentTarget.classList.toggle("active", state.xray);
+      shellMeshes.forEach((m) => {
+        if (!m.userData.origMat) m.userData.origMat = m.material;
+        if (state.xray) {
+          const ghost = m.userData.origMat.clone();
+          ghost.transparent = true;
+          ghost.opacity = 0.16;
+          ghost.depthWrite = false;
+          m.material = ghost;
+        } else {
+          m.material = m.userData.origMat;
+        }
+      });
+      if (state.xray) {
+        state.showRoad = false;
+        roadAndCoverGroup.visible = false;
+        document.getElementById("btn-road").classList.remove("active");
+        camGoalPos = new THREE.Vector3(0.28, 0.14, 0.36);
+        camGoalTarget = new THREE.Vector3(0.0, -0.075, 0.0);
+      }
+    });
+
+    document.getElementById("btn-beam").addEventListener("click", (e) => {
+      state.showBeam = !state.showBeam;
+      beamGrp.visible = state.showBeam;
+      e.currentTarget.classList.toggle("active", state.showBeam);
+    });
+
+    document.getElementById("btn-explode").addEventListener("click", (e) => {
+      state.exploded = !state.exploded;
+      e.currentTarget.classList.toggle("active", state.exploded);
+      if (state.exploded) {
+        camGoalPos = new THREE.Vector3(0.68, 0.25, 0.72);
+        camGoalTarget = new THREE.Vector3(0.0, -0.04, 0.0);
+      }
+    });
+
+    let camGoalPos = null;
+    let camGoalTarget = null;
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      camGoalPos = DEFAULT_CAM_POS.clone();
+      camGoalTarget = DEFAULT_TARGET.clone();
+    });
+    controls.addEventListener("start", () => { camGoalPos = null; camGoalTarget = null; });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ------------------------------------------------------------------------
+    // 11. ANIMATION LOOP
+    // ------------------------------------------------------------------------
+    setMode(state.mode);
+    applyTelemetry(PRESETS.safe.dist, PRESETS.safe.gas);
+    const clock = new THREE.Clock();
+    const waterBaseY = waterTopGeo.attributes.position.array.slice();
+    const beamSpanEl = document.getElementById("datum-beam-span");
+
+    if (IS_EMBEDDED) {
+      window.parent.postMessage({ source: "smc-iot-child", type: "SMC_CHILD_READY", view: "twin" }, "*");
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      grpTopBezel.position.y += ((state.exploded ? 0.34 : 0) - grpTopBezel.position.y) * 0.08;
+      grpSolarDome.position.y += ((state.exploded ? 0.20 : 0) - grpSolarDome.position.y) * 0.08;
+      grpInternals.position.y += ((state.exploded ? 0.05 : 0) - grpInternals.position.y) * 0.08;
+      grpLowerHousing.position.y += ((state.exploded ? -0.14 : 0) - grpLowerHousing.position.y) * 0.08;
+      grpSensors.position.y += ((state.exploded ? -0.28 : 0) - grpSensors.position.y) * 0.08;
+
+      state.currentWaterY += (state.targetWaterY - state.currentWaterY) * 0.06;
+      const wHeight = Math.max(0.05, state.currentWaterY - (-2.80));
+      waterMesh.scale.y = wHeight;
+      waterMesh.position.y = -2.80 + wHeight * 0.5;
+      waterTop.position.y = state.currentWaterY;
+      const wp = waterTopGeo.attributes.position.array;
+      for (let i = 0; i < wp.length; i += 3) {
+        wp[i + 1] = waterBaseY[i + 1] + Math.sin(t * 2.1 + wp[i] * 2.4) * 0.008;
+      }
+      waterTopGeo.attributes.position.needsUpdate = true;
+
+      const sensorTipY = -0.162 + grpSensors.position.y;
+      const beamLen = Math.max(0.15, sensorTipY - state.currentWaterY);
+      beamConeMesh.scale.y = beamLen;
+      beamConeMesh.position.y = state.currentWaterY + beamLen * 0.5;
+      targetRing.position.y = state.currentWaterY + 0.004;
+      const pulse = 1.0 + 0.06 * Math.sin(t * 4.0);
+      targetRing.scale.set(pulse, pulse, 1);
+      if (beamSpanEl) beamSpanEl.textContent = beamLen.toFixed(2) + " m";
+
+      const targetHaze = state.gas >= 1000 ? 0.28 + 0.08 * Math.sin(t * 3.0)
+        : state.gas >= 700 ? 0.10 : 0.0;
+      mats.gasHaze.opacity += (targetHaze - mats.gasHaze.opacity) * 0.06;
+      gasHazeMesh.visible = mats.gasHaze.opacity > 0.01;
+
+      const blinkOn = Math.sin(t * 7.5) > 0;
+      mats.ledGreen.emissiveIntensity = state.alertTier === "safe" ? 2.4 : 0.12;
+      mats.ledYellow.emissiveIntensity = state.alertTier === "caution" ? 2.4 : 0.12;
+      mats.ledRed.emissiveIntensity = (state.alertTier === "danger" || ((state.alertTier === "critical" || state.alertTier === "gas") && blinkOn)) ? 2.8 : 0.12;
+
+      if (camGoalPos && camGoalTarget) {
+        camera.position.lerp(camGoalPos, 0.075);
+        controls.target.lerp(camGoalTarget, 0.075);
+        if (camera.position.distanceTo(camGoalPos) < 0.005) {
+          camGoalPos = null; camGoalTarget = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
